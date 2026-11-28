@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="/assets/shinato/garde-tactile.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le Village Fleuri</title>
+<style>
+:root{--nuit:#0b0b1e;--texte:#f3e6c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){--nuit:#0b0b1e}
+:root[data-theme="dark"]{--nuit:#0b0b1e}
+html{height:100%}
+html,body{margin:0;background:var(--nuit);overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:var(--texte)}
+body{height:100%}
+#vue{position:fixed;inset:0;overflow:hidden;touch-action:none;display:flex;align-items:flex-start}
+#pano{position:relative;flex:none;user-select:none;-webkit-user-select:none}
+#pano>img.fond,#pano>canvas.fond{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#noir{position:fixed;inset:0;z-index:95;background:#000;transition:opacity .5s}
+#rudyM{position:absolute;z-index:30;transform-origin:50% 100%;pointer-events:none;will-change:left,top}
+#ombreM{position:absolute;z-index:29;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));transform:translate(-50%,-50%);pointer-events:none}
+#joy{position:fixed;left:4.5vmin;bottom:5vmin;width:30vmin;height:30vmin;border-radius:50%;z-index:40;touch-action:none;
+ background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.10),rgba(0,0,0,.34));border:2px solid rgba(255,226,122,.45);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#stick{position:absolute;left:50%;top:50%;width:13vmin;height:13vmin;margin:-6.5vmin 0 0 -6.5vmin;border-radius:50%;
+ background:radial-gradient(circle at 42% 36%,#fbf0c6,#c9a33c 60%,#7d6118);box-shadow:0 4px 12px rgba(0,0,0,.6)}
+#zoneJoy{position:fixed;left:0;bottom:0;width:44vw;height:62vh;z-index:39;touch-action:none}
+#actions{position:fixed;right:4.5vmin;bottom:6vmin;display:flex;flex-direction:column;gap:2.6vmin;z-index:40}
+.btn{min-width:26vmin;padding:2.4vmin 3vmin;border-radius:3vmin;text-align:center;font:900 clamp(13px,3.1vmin,26px)/1 Arial,sans-serif;letter-spacing:2px;color:#ffe27a;
+ background:linear-gradient(rgba(12,12,14,.9),rgba(30,30,34,.9));border:2px solid rgba(255,226,122,.95);box-shadow:0 5px 16px rgba(0,0,0,.55);user-select:none;-webkit-user-select:none}
+.btn:active{transform:scale(.94)} .btn.off{opacity:.32}
+#depart{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:Arial,Helvetica,sans-serif}
+#depart .carte{position:relative;min-width:62vmin;max-height:92vh;overflow:auto;padding:5vmin 6vmin 5.5vmin;border-radius:3vmin;text-align:center;
+ background:linear-gradient(rgba(14,14,18,.96),rgba(30,30,36,.96));border:2px solid rgba(255,226,122,.6);box-shadow:0 10px 40px rgba(0,0,0,.7)}
+#depart h2{margin:0 0 4vmin;color:#fff;font:900 clamp(16px,4.2vmin,34px)/1.2 Arial,sans-serif;letter-spacing:2px;text-shadow:0 3px 0 #000}
+#depart .choix{display:block;width:100%;margin-top:2.4vmin;padding:3vmin 4vmin;border-radius:2.4vmin;cursor:pointer;
+ font:900 clamp(15px,3.8vmin,30px)/1 Arial,sans-serif;letter-spacing:2px;color:#ffe27a;
+ background:linear-gradient(rgba(12,12,14,.9),rgba(40,40,46,.9));border:2px solid rgba(255,226,122,.7)}
+#depart .choix:active{transform:scale(.95)}
+#depart .fermer{position:absolute;top:1.6vmin;right:2.2vmin;color:#ffe27a;font:900 clamp(16px,4vmin,30px)/1 Arial;cursor:pointer;opacity:.7}
+#zoom{position:fixed;right:calc(4vmin + env(safe-area-inset-right,0px));top:14vh;height:36vh;width:7vmin;z-index:45;touch-action:none;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}
+#zoom b{position:relative;display:block;width:100%;height:5vmin;cursor:pointer}
+#zoom b::before,#zoom b.zp::after{content:'';position:absolute;left:50%;top:50%;width:3vmin;height:.6vmin;margin:-.3vmin 0 0 -1.5vmin;background:#f3dfa0;border-radius:1vmin;box-shadow:0 0 3px #000}
+#zoom b.zp::after{width:.6vmin;height:3vmin;margin:-1.5vmin 0 0 -.3vmin}
+#zoomRail{position:relative;flex:1;width:.7vmin;border-radius:1vmin;background:rgba(243,223,160,.45);box-shadow:0 0 3px rgba(0,0,0,.8);margin:2.5vmin 0}
+#zoomBout{position:absolute;left:50%;width:4vmin;height:4vmin;margin:-2vmin 0 0 -2vmin;border-radius:50%;background:radial-gradient(circle at 45% 38%,#f6e3a1,#a07a24);border:1px solid #3b2a08;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+</style>
+</head>
+<body>
+<div id="noir"></div>
+<div id="zoom"><b class="zp" data-z="1"></b><div id="zoomRail"><div id="zoomBout"></div></div><b class="zm" data-z="-1"></b></div>
+<div id="vue"><div id="pano"><canvas class="fond" id="gl"></canvas><canvas class="fond" id="fx"></canvas></div></div>
+
+<div id="zoneJoy"></div><div id="joy"><div id="stick"></div></div>
+<div id="actions"><div class="btn" id="btnFumer">FUMER</div><div class="btn off" id="btnJeter">JETER</div></div>
+<div id="depart"><div class="carte">
+ <div class="fermer" id="departFermer">&#10005;</div>
+ <h2>OÙ VOULEZ-VOUS ALLER&nbsp;?</h2>
+ <div class="choix" data-d="shinato">SHINATO</div>
+ <div class="choix" data-d="plage">À LA PLAGE</div>
+ <div class="choix" data-d="vaviel">VAVIEL</div>
+ <div class="choix" data-d="delabree">VILLE DÉLABRÉE</div>
+ <div class="choix" data-d="boulevard">BOULEVARD</div>
+ <div class="choix" data-d="mitsuda">MITSUDA</div>
+ <div class="choix" data-d="rembourg">REMBOURG</div>
+ <div class="choix" id="versPontLades" data-d="pontlades" style="display:none">PONT-L'ADES</div>
+ <div class="choix" data-d="aeroport">L'AÉROPORT</div>
+ <div class="choix" data-d="chaliaville">CHALIAVILLE</div>
+ <div class="choix" data-d="garrett">GARRETT PARC</div>
+</div></div>
+<script>/* PONT-L'ADES : le choix n'apparaît qu'après « INFORMATION SUR MIDA » (le costaud du Barding) */
+setInterval(function(){ var b=document.getElementById('versPontLades'); if(!b) return; var ok=false; try{ ok=localStorage.getItem('pontlades_debloque')==='1'; }catch(e){} b.style.display=ok?'':'none'; },400);</script>
+<script>
+const PW=2172,PH=724;
+const vue=document.getElementById('vue'), pano=document.getElementById('pano');
+const ZMIN=1, ZMAX=1.9; let ZOOM=1.45;
+try{ const v=parseFloat(localStorage.getItem('village_zoom')); if(v>=ZMIN&&v<=ZMAX) ZOOM=v; }catch(e){}
+function taille(){
+ // le décor remplit tout l'écran ; le bas de l'image (la rue) reste collé au bas de l'écran
+ const vw=innerWidth,vh=innerHeight;let h=vh*ZOOM,w=h*PW/PH;
+ if(w<vw){w=vw;h=w*PH/PW}
+ pano.style.width=w+'px';pano.style.height=h+'px';pano.style.marginTop=(vh-h)+'px';
+}
+taille();addEventListener('resize',taille);
+
+/* ================= le décor animé du village (arbres au vent, ciel, étoiles, pétales, lanternes, lucioles) ================= */
+const DATA={"petal": [[484, 389], [450, 338], [367, 228], [465, 372], [372, 274], [393, 193], [443, 271], [366, 214], [471, 283], [414, 222], [363, 253], [367, 300], [380, 186], [398, 182], [467, 289], [366, 280], [364, 277], [438, 238], [468, 255], [472, 267], [388, 344], [378, 290], [467, 343], [395, 278], [359, 300], [486, 399], [458, 256], [379, 293], [314, 403], [446, 180], [363, 194], [477, 247], [391, 343], [404, 202], [396, 228], [468, 215], [367, 203], [385, 260], [389, 274], [473, 301], [410, 304], [381, 286], [380, 260], [471, 224], [367, 218], [412, 382], [454, 336], [474, 282], [432, 190], [373, 270], [350, 193], [402, 328], [383, 296], [421, 299], [465, 365], [398, 167], [482, 382], [420, 186], [410, 169], [324, 204], [417, 280], [357, 232], [400, 341], [464, 317], [390, 304], [396, 313], [339, 186], [473, 341], [457, 347], [452, 288], [430, 204], [389, 255], [341, 204], [392, 173], [378, 236], [301, 184], [417, 266], [409, 328], [380, 311], [462, 240], [467, 227], [450, 378], [353, 219], [353, 232], [401, 214], [415, 295], [415, 249], [444, 366], [443, 368], [381, 243], [435, 321], [422, 248], [358, 218], [392, 185], [431, 247], [390, 287], [375, 222], [381, 235], [424, 299], [461, 242], [463, 268], [436, 243], [486, 277], [305, 400], [420, 305], [469, 255], [380, 219], [386, 198], [405, 379], [391, 185], [415, 330], [483, 343], [452, 353], [389, 177], [425, 312], [474, 218], [480, 200], [380, 325], [395, 220], [455, 336], [403, 333], [462, 329], [444, 310], [338, 182], [360, 180], [362, 333], [480, 262], [372, 235], [449, 302], [452, 285], [387, 376], [485, 325], [456, 241], [388, 214], [406, 375], [465, 261], [332, 216], [396, 287], [370, 328], [386, 196], [475, 263], [485, 290], [473, 264], [441, 242], [468, 336], [412, 277], [387, 225], [467, 266], [483, 379], [471, 244], [394, 310], [433, 331], [447, 332], [320, 211], [368, 194], [392, 255], [375, 254], [406, 315], [471, 245], [402, 256], [463, 266], [300, 343], [473, 209], [414, 352], [406, 196], [445, 400], [408, 250], [342, 403], [411, 165], [463, 319], [414, 317], [464, 330], [408, 197], [372, 224], [358, 270], [484, 281], [387, 239], [374, 199], [360, 261], [483, 355], [477, 242], [345, 212], [455, 224], [413, 260], [474, 210], [444, 345], [450, 291], [490, 306], [478, 335], [416, 205], [455, 370], [438, 200], [357, 342], [427, 281], [431, 272], [444, 275], [393, 295], [442, 381], [425, 303], [460, 311], [442, 362], [384, 296], [385, 269], [403, 238], [426, 262], [420, 184], [489, 352], [384, 289], [468, 281], [367, 255], [370, 292], [375, 172], [389, 354], [455, 308], [473, 268], [435, 304], [439, 178], [446, 284], [323, 209], [464, 282], [1708, 388], [1755, 386], [1750, 363], [1698, 355], [1750, 385], [1747, 327], [1791, 396], [1718, 346], [1751, 316], [1711, 340], [1717, 363], [1719, 399], [1781, 338], [1700, 391], [1701, 391], [1785, 320], [1772, 328], [1779, 335], [1739, 341], [1753, 385], [1787, 425], [1757, 404], [1771, 361], [1725, 377], [1731, 321], [1780, 324], [1731, 346], [1737, 339], [1744, 377], [1741, 375], [1738, 370], [1736, 320], [1735, 374], [1716, 330], [1699, 334], [1722, 355], [1729, 301], [1710, 370], [1701, 330], [1699, 332], [1747, 412], [1745, 347], [1732, 411], [1738, 396], [1777, 320], [1762, 372], [1693, 384], [1736, 342], [1750, 367], [1752, 308], [1737, 393], [1739, 398], [1753, 339], [1757, 384], [1693, 362], [1755, 366], [1774, 321], [1784, 326], [1755, 324], [1736, 343], [1765, 329], [1760, 373], [1721, 472], [1785, 354], [1733, 397], [1740, 394], [1777, 359], [1766, 380], [1746, 363], [1743, 394], [1751, 368], [1737, 310], [1758, 335], [1693, 396], [1751, 358], [1745, 313], [1744, 374], [1756, 381], [1697, 373], [1790, 327], [1701, 387], [1771, 315], [1770, 391], [1768, 367], [1756, 315], [1696, 405], [1700, 337], [1769, 377], [1726, 330], [1748, 312], [1775, 373], [1691, 386], [1711, 400], [1782, 341], [1730, 321], [1788, 346], [1782, 339], [1764, 375], [1704, 412], [1755, 382], [1727, 393], [1703, 381], [1792, 389], [1771, 371], [1727, 397], [1693, 335], [1700, 355], [1755, 354], [1788, 355], [1743, 314], [1770, 402], [1727, 313], [1781, 397], [1790, 324], [1775, 365], [1791, 404], [1763, 307], [1736, 311], [1773, 346], [1768, 373], [1698, 359], [1737, 372], [1712, 396], [1701, 404], [1738, 400], [1710, 350], [1770, 302], [1702, 353], [1781, 365], [1725, 327], [1707, 395], [1718, 383], [1707, 400], [1701, 369], [1758, 386], [1707, 347], [1723, 375], [1728, 313], [1792, 402], [1792, 388], [1739, 382], [1734, 328], [1751, 333], [1769, 346], [1728, 389], [1787, 327], [1698, 345], [1739, 338], [1751, 324], [1770, 401], [1705, 375], [1701, 376], [1780, 320], [1791, 382], [1763, 385], [1695, 402], [1745, 343], [1718, 358], [1692, 369], [1773, 375], [2061, 395], [1963, 403], [2113, 410], [2064, 399], [2155, 409], [2136, 405], [2161, 411], [2154, 398], [2139, 409], [2157, 420], [2129, 398], [2117, 412], [2117, 414], [2161, 412], [2144, 411], [2041, 399], [2121, 409], [2130, 396], [2057, 370], [2099, 396], [2142, 411], [2137, 393], [2052, 405], [2128, 396], [1954, 420], [2156, 408], [2166, 409], [1960, 404], [1973, 413], [2015, 399], [2140, 403], [2037, 399], [2036, 400], [2116, 407], [2108, 411], [2158, 419], [2153, 407], [2135, 405], [2148, 398], [2162, 407], [2134, 397], [2135, 398], [2136, 394], [2165, 410], [2145, 411], [2118, 409], [2137, 417], [2163, 418], [1972, 409], [2099, 401]], "leaf": [[424, 17], [34, 44], [270, 39], [106, 60], [291, 20], [162, 94], [22, 12], [173, 15], [310, 21], [330, 7], [375, 41], [191, 23], [70, 165], [6, 39], [88, 51], [234, 12], [100, 9], [133, 71], [6, 91], [107, 34], [257, 2], [19, 16], [285, 8], [158, 22], [95, 36], [186, 36], [210, 103], [29, 41], [39, 179], [245, 96], [246, 52], [284, 33], [160, 39], [60, 180], [147, 51], [3, 59], [360, 6], [215, 104], [330, 30], [146, 50], [278, 97], [90, 32], [198, 29], [132, 42], [321, 35], [56, 162], [207, 67], [132, 54], [165, 92], [133, 66], [149, 70], [398, 12], [166, 14], [77, 99], [78, 124], [340, 38], [220, 36], [177, 8], [352, 43], [373, 2], [101, 36], [166, 31], [259, 90], [43, 104], [239, 80], [364, 62], [40, 23], [170, 72], [153, 66], [375, 5], [36, 167], [205, 117], [304, 27], [247, 15], [31, 61], [47, 45], [97, 105], [285, 78], [238, 28], [111, 32], [276, 22], [313, 19], [365, 38], [247, 26], [369, 31], [261, 25], [230, 64], [83, 5], [208, 125], [207, 12], [214, 91], [281, 46], [287, 51], [104, 67], [90, 10], [294, 77], [351, 33], [207, 36], [46, 13], [308, 4], [259, 23], [201, 81], [349, 45], [297, 48], [13, 25], [283, 34], [288, 17], [357, 49], [252, 70], [59, 78], [30, 171], [198, 3], [220, 89], [16, 41], [216, 20], [275, 19], [151, 51], [110, 56], [4, 54], [314, 61], [6, 46], [207, 155], [206, 121], [176, 26], [341, 5], [91, 40], [122, 49], [146, 4], [8, 87], [36, 62], [59, 77], [229, 111], [115, 5], [157, 54], [215, 6], [164, 25], [175, 23], [110, 11], [224, 86], [111, 37], [106, 66], [103, 70], [57, 88], [244, 47], [80, 124], [41, 156], [88, 89], [226, 54], [117, 97], [267, 5], [54, 46], [232, 87], [60, 92], [238, 55], [279, 23], [308, 10], [7, 26], [210, 24], [73, 44], [223, 5], [57, 84], [48, 32], [266, 85], [179, 101], [214, 19], [289, 32], [20, 26], [239, 60], [251, 30], [279, 74], [366, 0], [161, 83], [287, 5], [279, 19], [185, 91], [8, 106], [220, 81], [373, 22], [143, 12], [334, 75], [47, 47], [343, 73], [259, 50], [143, 61], [369, 15], [202, 18], [334, 4], [210, 15], [100, 102], [3, 15], [78, 64], [206, 17], [181, 78], [362, 31], [222, 90], [46, 33], [320, 31], [136, 15], [31, 60], [411, 19], [3, 3], [198, 97], [200, 32], [225, 61], [352, 40], [16, 28], [328, 2], [252, 31], [200, 26], [157, 48], [165, 85], [90, 130], [167, 21], [117, 44], [118, 76], [1, 29], [76, 81], [289, 23], [190, 71], [81, 14], [840, 362], [688, 409], [707, 335], [765, 275], [830, 353], [771, 365], [726, 357], [800, 431], [705, 285], [805, 264], [862, 339], [855, 439], [841, 313], [807, 393], [891, 389], [663, 351], [734, 355], [885, 404], [893, 420], [746, 263], [786, 305], [880, 419], [854, 240], [718, 281], [847, 352], [893, 390], [683, 340], [706, 406], [733, 276], [869, 374], [799, 287], [703, 379], [742, 294], [690, 387], [741, 349], [758, 288], [752, 312], [759, 307], [715, 389], [742, 325], [859, 312], [792, 304], [685, 266], [843, 288], [824, 358], [866, 326], [880, 469], [808, 445], [839, 328], [745, 337], [823, 296], [693, 390], [757, 244], [851, 353], [712, 304], [800, 264], [798, 437], [812, 263], [795, 291], [755, 330], [837, 319], [742, 365], [684, 400], [660, 457], [757, 385], [747, 364], [796, 270], [816, 358], [854, 412], [725, 355], [668, 370], [847, 328], [886, 401], [834, 443], [737, 363], [694, 331], [731, 261], [771, 282], [864, 458], [819, 326], [665, 403], [747, 336], [820, 356], [821, 411], [718, 359], [721, 322], [694, 289], [712, 272], [876, 461], [758, 337], [892, 405], [815, 348], [822, 399], [903, 430], [745, 339], [798, 394], [695, 346], [689, 361], [785, 416], [705, 263], [729, 310], [710, 255], [850, 381], [776, 386], [669, 384], [672, 362], [768, 258], [829, 286], [754, 403], [836, 340], [793, 278], [721, 304], [680, 287], [809, 297], [868, 362], [711, 400], [801, 324], [741, 244], [797, 313], [714, 262], [797, 249], [792, 380], [681, 323], [769, 392], [845, 433], [772, 398], [852, 395], [715, 318], [834, 414], [877, 376], [739, 357], [699, 349], [817, 409], [716, 333], [733, 264], [816, 343], [701, 307], [818, 297], [785, 336], [712, 343], [721, 357], [662, 466], [677, 325], [840, 329], [727, 356], [769, 346], [705, 295], [758, 338], [684, 343], [715, 377], [735, 352], [802, 300], [788, 391], [719, 303], [770, 286], [736, 360], [682, 404], [671, 469], [805, 292], [716, 466], [1127, 205], [1162, 192], [1094, 207], [1152, 174], [1106, 226], [1158, 223], [1160, 243], [1086, 199], [1094, 183], [1144, 161], [1136, 209], [1187, 215], [1118, 224], [1068, 202], [1101, 232], [1130, 191], [1101, 204], [1089, 199], [1170, 205], [1115, 223], [1160, 159], [1088, 204], [1086, 210], [1103, 187], [1176, 171], [1126, 224], [1148, 181], [1176, 190], [1125, 178], [1104, 181], [1120, 230], [1151, 188], [1098, 199], [1115, 229], [1129, 164], [1173, 251], [1157, 235], [1081, 194], [1111, 207], [1076, 209], [1132, 181], [1181, 228], [1128, 202], [1186, 209], [1142, 173], [1092, 212], [1066, 199], [1134, 175], [1132, 210], [1061, 202], [1105, 192], [1113, 170], [1089, 230], [1054, 222], [1073, 230], [1126, 243], [1107, 243], [1062, 242], [1146, 229], [1130, 201], [1152, 230], [1140, 233], [1154, 225], [1088, 210], [1093, 186], [1100, 200], [1164, 191], [1163, 167], [1059, 222], [1130, 183]], "stars": [[1855, 2, 62], [933, 3, 50], [1080, 3, 93], [1367, 3, 50], [1115, 4, 40], [788, 5, 39], [1336, 5, 58], [1556, 5, 41], [2137, 5, 53], [2060, 6, 33], [844, 7, 83], [1468, 7, 29], [1873, 7, 85], [2074, 7, 70], [2107, 7, 83], [1031, 8, 49], [1537, 8, 53], [2149, 8, 77], [887, 9, 48], [891, 9, 35], [1662, 11, 38], [2043, 11, 107], [500, 13, 91], [1136, 13, 157], [1374, 14, 34], [1640, 14, 32], [1893, 14, 43], [866, 15, 34], [1693, 15, 38], [473, 16, 34], [1009, 17, 111], [859, 18, 75], [879, 18, 37], [933, 18, 33], [1869, 18, 59], [1186, 19, 29], [1778, 19, 31], [1834, 19, 50], [487, 20, 32], [840, 20, 63], [905, 20, 127], [939, 20, 47], [1045, 20, 30], [1153, 20, 34], [1581, 20, 44], [1635, 20, 65], [1678, 20, 75], [1733, 20, 31], [1908, 20, 45], [2130, 20, 45], [1757, 21, 38], [1876, 21, 82], [2054, 21, 99], [2078, 21, 66], [863, 22, 64], [1657, 23, 72], [483, 24, 34], [801, 24, 118], [893, 24, 50], [1551, 24, 45], [1314, 25, 87], [1453, 25, 29], [2088, 25, 58], [910, 26, 49], [1045, 26, 29], [1222, 26, 37], [1610, 26, 130], [1099, 27, 43], [570, 28, 35], [2136, 29, 36], [719, 30, 28], [816, 30, 37], [1219, 30, 33], [1702, 30, 32], [2043, 30, 31], [1408, 31, 64], [1057, 32, 39], [1099, 33, 63], [960, 34, 29], [884, 35, 57], [935, 35, 28], [1907, 35, 59], [1869, 36, 28], [1889, 36, 42], [455, 37, 72], [815, 37, 99], [1173, 37, 91], [1699, 37, 72], [701, 38, 45], [1057, 38, 94], [1196, 38, 38], [1641, 38, 34], [475, 39, 42], [765, 39, 58], [1229, 39, 49], [1636, 40, 40], [1922, 40, 28], [740, 42, 94], [1035, 44, 35], [1089, 44, 42], [1818, 45, 128], [1165, 47, 39], [2043, 48, 77], [975, 49, 145], [591, 52, 60], [939, 52, 63], [1653, 52, 52], [1882, 52, 80], [630, 53, 32], [1234, 53, 53], [1804, 54, 31], [618, 55, 30], [1725, 55, 45], [781, 56, 31], [1046, 56, 41], [1764, 56, 52], [1786, 57, 29], [2067, 57, 85], [1718, 63, 34], [1834, 63, 48], [2060, 63, 52], [609, 64, 41], [1749, 66, 41], [1820, 67, 42], [717, 68, 95], [1090, 68, 68], [2036, 68, 44], [2054, 68, 63], [1016, 69, 29], [895, 70, 78], [1790, 70, 43], [877, 71, 50], [987, 71, 32], [855, 72, 159], [872, 74, 34], [1817, 74, 57], [595, 75, 45], [1060, 75, 68], [1725, 75, 42], [759, 76, 49], [784, 79, 55], [733, 80, 68], [852, 80, 50], [940, 82, 52], [784, 86, 90], [654, 87, 61], [2031, 87, 33], [914, 88, 82], [1079, 90, 40], [882, 91, 37], [928, 91, 60], [861, 92, 39], [986, 92, 29], [869, 99, 37], [918, 104, 83], [959, 104, 55], [1984, 104, 37], [654, 105, 34], [872, 106, 76], [896, 109, 35], [1155, 111, 40], [749, 112, 64], [900, 112, 67], [1101, 113, 31], [974, 115, 35], [670, 117, 50], [1901, 119, 66], [1923, 119, 32], [1979, 120, 58], [761, 124, 32], [1929, 124, 38], [876, 127, 32], [1931, 130, 71], [309, 133, 36], [1881, 133, 33], [300, 135, 31], [599, 135, 33], [724, 136, 75], [674, 137, 37], [915, 138, 38], [1881, 147, 29], [1951, 150, 31], [1773, 162, 53], [466, 164, 34], [478, 164, 32], [462, 165, 28], [1768, 166, 33]]};
+const W=2172,H=724;
+/* ---------- vent ---------- */
+function windAt(t){
+  let g=0.42+0.22*Math.sin(t*0.21)+0.16*Math.sin(t*0.53+1.3)+0.10*Math.sin(t*1.07+0.4);
+  g+=Math.pow(Math.max(0,Math.sin(t*0.093+0.5)),6)*0.55;      // grosse rafale de temps en temps
+  g+=Math.pow(Math.max(0,Math.sin(t*0.171+2.1)),10)*0.35;
+  return Math.max(0.06,Math.min(1.35,g));
+}
+
+/* ---------- WebGL : arbres au vent + brume du ciel ---------- */
+const VS=`attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}`;
+const FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v;uniform sampler2D uImg,uMask,uSky,uCloud;uniform float uT,uW,uWs;uniform vec2 uRes;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
+void main(){
+ vec2 p=v*uRes;
+ vec4 m=texture2D(uMask,v);
+ vec3 o=texture2D(uImg,v).rgb;
+ vec3 c=o;
+ if(m.b<0.5 && m.r>0.002){
+  float amp=m.r*12.;float ph=m.g*6.2832;
+  float sway=uW*(0.55+0.35*sin(uT*1.9+ph))+0.12*sin(uT*3.1+ph*1.3)+0.05*sin(uT*5.7+ph*2.1);
+  float fl=sin(p.x*.12+uT*6.+ph)*sin(p.y*.13-uT*4.7)*(0.35+uWs);
+  vec2 off=vec2(amp*(sway+0.16*fl), amp*(0.22*fl+0.10*uW*sin(uT*2.3+ph+p.x*.02)) + amp*0.12*uW);
+  vec2 s=v-off/uRes;
+  vec4 ms=texture2D(uMask,s);
+  if(ms.b<0.5) c=texture2D(uImg,s).rgb;
+ }
+ float sky=texture2D(uSky,v).r;
+ if(sky>0.01){
+  float a=texture2D(uCloud,vec2(p.x/2172.,p.y/332.)).r*.20*sky;   // les nuages : calculés à part, en petit, quelques fois par seconde (ils bougent très lentement)
+  float moon=exp(-distance(p,vec2(1980.,37.))/330.);
+  c+=vec3(.30,.40,.65)*a*(0.55+1.2*moon);
+  c+=vec3(.55,.62,.85)*moon*moon*.06*sky*(0.9+0.1*sin(uT*.7));
+ }
+ gl_FragColor=vec4(c,1.);
+}`;
+/* les nuages (exactement le même calcul), dessinés dans une petite image 543×83 qui couvre le ciel, puis agrandie en douceur :
+   le gros calcul ne se fait plus sur chaque pixel de l'écran à chaque image -> plus de ralentissement sur téléphone */
+const FSC=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform float uT;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
+void main(){
+ vec2 p=vec2(gl_FragCoord.x/543.*2172.,gl_FragCoord.y/83.*332.);
+ vec2 q=p*vec2(.0021,.0055)+vec2(uT*.0045,0.);
+ float cl=fbm(q+vec2(fbm(q*1.7-uT*.003),0.)*.6);
+ gl_FragColor=vec4(vec3(smoothstep(.52,.86,cl)),1.);
+}`;
+let cloudProg=null,cloudFB=null,cloudT=null,cloudLast=-1;
+function initClouds(){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;};
+  const cp=gl.createProgram();gl.attachShader(cp,sh(gl.VERTEX_SHADER,VS));gl.attachShader(cp,sh(gl.FRAGMENT_SHADER,FSC));
+  gl.bindAttribLocation(cp,gl.getAttribLocation(prog,'a'),'a');gl.linkProgram(cp);
+  const tx=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tx);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,543,83,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);
+  const ok=gl.getProgramParameter(cp,gl.LINK_STATUS)&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.useProgram(prog);gl.uniform1i(gl.getUniformLocation(prog,'uCloud'),3);
+  if(ok){cloudProg=cp;cloudFB=fb;cloudT=gl.getUniformLocation(cp,'uT');}
+}
+function majNuages(t){   // ~6 fois par seconde : les nuages glissent de 2 pixels par seconde, ça ne se voit pas
+  if(!cloudProg||(cloudLast>=0&&t-cloudLast<0.16))return;cloudLast=t;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,cloudFB);gl.viewport(0,0,543,83);gl.useProgram(cloudProg);gl.uniform1f(cloudT,t);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(prog);
+}
+let gl,prog,uT,uW,uWs;
+function initGL(img,mask,sky){
+  const cv=document.getElementById('gl');cv.width=W;cv.height=H;
+  gl=cv.getContext('webgl',{antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
+  if(!gl){const c=cv.getContext('2d');c.drawImage(img,0,0);return false;}
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;};
+  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const a=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  [[img,'uImg'],[mask,'uMask'],[sky,'uSky']].forEach(([im,name],i)=>{
+    const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.uniform1i(gl.getUniformLocation(prog,name),i);
+  });
+  gl.uniform2f(gl.getUniformLocation(prog,'uRes'),W,H);
+  uT=gl.getUniformLocation(prog,'uT');uW=gl.getUniformLocation(prog,'uW');uWs=gl.getUniformLocation(prog,'uWs');
+  gl.viewport(0,0,W,H);
+  initClouds();
+  return true;
+}
+
+/* ---------- effets 2D ---------- */
+const fx=document.getElementById('fx');fx.width=W;fx.height=H;const X=fx.getContext('2d');
+const SKYH=330;
+const skyL=document.createElement('canvas');skyL.width=W;skyL.height=SKYH;const S=skyL.getContext('2d');
+let skyAlpha;          // masque du ciel (canvas)
+let skyData,maskData;  // pixels pour placer les étoiles
+const rnd=(a,b)=>a+Math.random()*(b-a);
+// petites images préparées une seule fois : une étoile et une luciole (même dégradé que dans la scène d'origine)
+function sprite(stops){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);
+  stops.forEach(([o,col])=>g.addColorStop(o,col));x.fillStyle=g;x.fillRect(0,0,64,64);return c;}
+const STAR=sprite([[0,'rgba(255,255,255,1)'],[.35,'rgba(200,220,255,.45)'],[1,'rgba(160,190,255,0)']]);
+const FLY=sprite([[0,'rgba(235,255,150,.9)'],[.3,'rgba(190,255,90,.35)'],[1,'rgba(150,255,60,0)']]);
+
+// étoiles : celles de l'image + petites étoiles en plus
+const stars=[];
+function buildStars(){
+  for(const [x,y,v] of DATA.stars){
+    stars.push({x,y,r:Math.min(2.6,0.9+v/60),b:Math.min(1,0.35+v/120),sp:rnd(0.6,2.4),ph:rnd(0,6.28),cross:v>70||Math.random()<.18});
+  }
+  let tries=0;
+  while(tries<6000&&stars.length<DATA.stars.length+110){
+    tries++;const x=rnd(0,W)|0,y=rnd(0,SKYH-20)|0;const i=(y*W+x)*4;
+    if(skyData[i]>250&&maskData[i]<2&&Math.hypot(x-1980,y-37)>60)
+      stars.push({x,y,r:rnd(0.5,1.1),b:rnd(0.25,0.6),sp:rnd(0.8,3),ph:rnd(0,6.28),cross:false,extra:true});
+  }
+}
+// étoiles filantes
+let shoot=null,nextShoot=4;
+// lanternes
+const lamps=[[58,452,1],[517,465,1],[462,458,.6],[440,463,.45],[767,452,1],[1163,449,1],[1378,425,1],[1527,425,1],[1747,446,.5],[1808,463,1],[1985,466,1]];
+const candles=[[217,536],[350,536]];
+// cheminées
+const chimneys=[[125,131],[505,160],[944,201],[2131,169]];
+const smoke=[];
+// pétales / feuilles
+const parts=[];
+// lucioles
+const flyZones=[[680,430,900,570],[1690,420,1790,570],[380,420,480,530],[10,300,95,520],[1990,430,2172,530],[730,470,860,560],[1150,420,1195,570]];
+const flies=[];
+for(let i=0;i<26;i++){const z=flyZones[i%flyZones.length];flies.push({z,x:rnd(z[0],z[2]),y:rnd(z[1],z[3]),vx:0,vy:0,ph:rnd(0,6.28),sp:rnd(.4,1.2)});}
+// papillons de nuit autour de 3 lanternes
+const moths=[];[[767,452],[1378,425],[1985,466]].forEach(([x,y])=>{for(let k=0;k<2;k++)moths.push({cx:x,cy:y,a:rnd(0,6.28),r:rnd(10,22),s:rnd(2.5,4.5)*(Math.random()<.5?-1:1),ph:rnd(0,6)})});
+
+function spawnPart(type,w){
+  const src=type==='petal'?DATA.petal:DATA.leaf;const p=src[(Math.random()*src.length)|0];
+  const cols=type==='petal'?['#ffc3dc','#f7a2c6','#f48bb6','#ffd9e8','#e979a7']:['#9dbd3a','#7fa632','#c3d660','#6d8f2a'];
+  parts.push({type,x:p[0],y:p[1],vx:0,vy:rnd(8,18),rot:rnd(0,6.28),spin:rnd(-4,4),flip:rnd(0,6.28),fs:rnd(2,5),
+    sz:type==="petal"?rnd(2.8,4.4):rnd(3.2,5),c:cols[(Math.random()*cols.length)|0],ground:rnd(588,718),life:0,landed:0,sw:rnd(0,6.28)});
+}
+
+function draw(t,dt,w){
+  X.clearRect(0,0,W,H);
+
+  /* ----- couche du ciel (masquée) ----- */
+  S.globalCompositeOperation='source-over';S.clearRect(0,0,W,SKYH);
+  // halo de la lune
+  const pulse=0.92+0.08*Math.sin(t*0.8);
+  let g=S.createRadialGradient(1980,37,20,1980,37,150*pulse);
+  g.addColorStop(0,'rgba(220,230,255,0.30)');g.addColorStop(.35,'rgba(170,190,255,0.10)');g.addColorStop(1,'rgba(120,140,255,0)');
+  S.fillStyle=g;S.fillRect(1820,0,352,200);
+  S.globalCompositeOperation='lighter';
+  for(const s of stars){
+    let k=0.5+0.5*Math.sin(t*s.sp+s.ph);k=k*k*(0.6+0.4*Math.sin(t*s.sp*2.7+s.ph*1.3));
+    const a=s.b*(0.25+0.95*k);
+    const r=s.r*(0.8+0.5*k);
+    S.globalAlpha=Math.min(1,a);S.drawImage(STAR,s.x-r*3.2,s.y-r*3.2,r*6.4,r*6.4);S.globalAlpha=1;
+    if(s.cross&&k>0.45){
+      const L=r*(4+6*k),al=a*0.55*(k-0.45)/0.55;
+      S.strokeStyle=`rgba(230,240,255,${al})`;S.lineWidth=0.8;
+      S.beginPath();S.moveTo(s.x-L,s.y);S.lineTo(s.x+L,s.y);S.moveTo(s.x,s.y-L);S.lineTo(s.x,s.y+L);S.stroke();
+    }
+  }
+  // étoile filante
+  if(!shoot&&t>nextShoot){
+    const left=Math.random()<.5;
+    shoot={x:left?rnd(350,900):rnd(1760,2050),y:rnd(8,60),vx:(Math.random()<.5?-1:1)*rnd(420,620),vy:rnd(120,220),life:0,dur:rnd(.7,1.1)};
+  }
+  if(shoot){
+    shoot.life+=dt;const f=shoot.life/shoot.dur;
+    const x=shoot.x+shoot.vx*shoot.life,y=shoot.y+shoot.vy*shoot.life;
+    const tl=0.16,tx=x-shoot.vx*tl,ty=y-shoot.vy*tl;
+    const al=Math.sin(Math.min(1,f)*Math.PI);
+    g=S.createLinearGradient(tx,ty,x,y);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,`rgba(255,255,240,${0.9*al})`);
+    S.strokeStyle=g;S.lineWidth=1.6;S.beginPath();S.moveTo(tx,ty);S.lineTo(x,y);S.stroke();
+    g=S.createRadialGradient(x,y,0,x,y,5);g.addColorStop(0,`rgba(255,255,255,${al})`);g.addColorStop(1,'rgba(255,255,255,0)');
+    S.fillStyle=g;S.fillRect(x-5,y-5,10,10);
+    if(f>=1){shoot=null;nextShoot=t+rnd(9,22);}
+  }
+  S.globalCompositeOperation='destination-in';S.drawImage(skyAlpha,0,0);
+  X.globalCompositeOperation='source-over';X.drawImage(skyL,0,0);
+
+  /* ----- fumée des cheminées ----- */
+  for(const [cx,cy] of chimneys){ if(Math.random()<dt*2.2) smoke.push({x:cx+rnd(-4,4),y:cy,vx:0,vy:-rnd(9,14),r:rnd(4,7),life:0,dur:rnd(5,8)}); }
+  for(let i=smoke.length-1;i>=0;i--){
+    const s=smoke[i];s.life+=dt;if(s.life>s.dur){smoke.splice(i,1);continue;}
+    s.vx+= (w*16-s.vx)*dt*0.6;s.x+=s.vx*dt;s.y+=s.vy*dt;s.r+=dt*4.2;
+    const f=s.life/s.dur,al=0.10*Math.sin(Math.PI*Math.min(1,f*1.15))*(1-f*.4);
+    g=X.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r);
+    g.addColorStop(0,`rgba(175,185,210,${al})`);g.addColorStop(1,'rgba(150,165,200,0)');
+    X.fillStyle=g;X.beginPath();X.arc(s.x,s.y,s.r,0,6.283);X.fill();
+  }
+
+  /* ----- pétales et feuilles ----- */
+  if(Math.random()<dt*(2.2+w*5.5)) spawnPart('petal',w);
+  if(Math.random()<dt*(0.25+w*w*1.6)) spawnPart('leaf',w);
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];p.life+=dt;
+    if(p.landed){p.landed+=dt;if(p.landed>5){parts.splice(i,1);continue;}
+      if(w>1.0&&Math.random()<dt*0.6){p.x+=w*rnd(2,8);} }
+    else{
+      const tvx=w*55+Math.sin(t*1.3+p.sw)*14;p.vx+=(tvx-p.vx)*dt*1.5;
+      p.vy+=(rnd(14,26)-p.vy)*dt*0.8;
+      p.x+=p.vx*dt;p.y+=(p.vy+Math.sin(t*2.1+p.sw)*10)*dt;p.rot+=p.spin*dt;p.flip+=p.fs*dt;
+      if(p.y>=p.ground){p.y=p.ground;p.landed=0.001;}
+      if(p.x>W+20||p.life>40){parts.splice(i,1);continue;}
+    }
+    const al=p.landed?Math.max(0,1-p.landed/5)*0.85:Math.min(1,p.life*3)*0.95;
+    X.save();X.translate(p.x,p.y);X.rotate(p.rot);X.scale(p.landed?1:Math.max(.15,Math.abs(Math.cos(p.flip))),1);
+    X.globalAlpha=al;X.fillStyle=p.c;X.beginPath();
+    if(p.type==='petal')X.ellipse(0,0,p.sz,p.sz*0.62,0,0,6.283);
+    else{X.moveTo(-p.sz,0);X.quadraticCurveTo(0,-p.sz*.7,p.sz,0);X.quadraticCurveTo(0,p.sz*.7,-p.sz,0);}
+    X.fill();X.restore();
+  }
+  X.globalAlpha=1;
+
+  /* ----- lumières (additif) ----- */
+  X.globalCompositeOperation='lighter';
+  for(let i=0;i<lamps.length;i++){
+    const [x,y,s]=lamps[i];
+    const fl=0.82+0.10*Math.sin(t*9.1+i*2.3)+0.06*Math.sin(t*23.7+i)+ (Math.random()<0.004?-0.25:0);
+    const R=46*s*(0.95+0.08*fl);
+    g=X.createRadialGradient(x,y,0,x,y,R);
+    g.addColorStop(0,`rgba(255,214,140,${0.30*fl*s})`);g.addColorStop(.25,`rgba(255,180,90,${0.13*fl*s})`);g.addColorStop(1,'rgba(255,150,60,0)');
+    X.fillStyle=g;X.fillRect(x-R,y-R,R*2,R*2);
+  }
+  for(let i=0;i<candles.length;i++){
+    const [x,y]=candles[i];const fl=0.7+0.3*Math.sin(t*13+i*4)*Math.sin(t*7.3+i);
+    g=X.createRadialGradient(x,y,0,x,y,14);g.addColorStop(0,`rgba(255,200,110,${0.35*fl})`);g.addColorStop(1,'rgba(255,160,60,0)');
+    X.fillStyle=g;X.fillRect(x-14,y-14,28,28);
+  }
+  // papillons de nuit
+  for(const m of moths){
+    m.a+=m.s*dt;const x=m.cx+Math.cos(m.a)*m.r+Math.sin(t*7+m.ph)*3,y=m.cy-6+Math.sin(m.a*1.3)*m.r*.6+Math.cos(t*9+m.ph)*2;
+    X.fillStyle='rgba(255,235,190,0.55)';X.fillRect(x-0.8,y-0.8,1.6,1.6);
+  }
+  // lucioles
+  for(const f of flies){
+    f.vx+=(rnd(-1,1)*28-f.vx*0.8)*dt+w*4*dt;f.vy+=(rnd(-1,1)*24-f.vy*0.8)*dt;
+    f.x+=f.vx*dt*f.sp;f.y+=f.vy*dt*f.sp;
+    const z=f.z;if(f.x<z[0])f.vx+=30*dt;if(f.x>z[2])f.vx-=30*dt;if(f.y<z[1])f.vy+=30*dt;if(f.y>z[3])f.vy-=30*dt;
+    let b=0.5+0.5*Math.sin(t*1.6*f.sp+f.ph);b=b*b*b;
+    if(b<0.02)continue;
+    X.globalAlpha=Math.min(1,b);X.drawImage(FLY,f.x-9,f.y-9,18,18);X.globalAlpha=1;
+  }
+  X.globalCompositeOperation='source-over';
+}
+
+
+const M='/assets/shinato/m/';
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>{if(i.decode)i.decode().then(()=>r(i),()=>r(i));else r(i);};i.onerror=()=>r(i);i.src=src;});}   // décodée avant d'apparaître
+Promise.all([loadImg(M+'village_fond.webp'),loadImg(M+'village_masque.webp'),loadImg(M+'village_ciel.webp')]).then(([img,mask,sky])=>{
+  const ok=initGL(img,mask,sky);
+  const t1=document.createElement('canvas');t1.width=W;t1.height=H;const c1=t1.getContext('2d',{willReadFrequently:true});
+  c1.drawImage(sky,0,0);const sd=c1.getImageData(0,0,W,H);skyData=new Uint8ClampedArray(sd.data.length);
+  for(let i=0;i<sd.data.length;i+=4){skyData[i]=sd.data[i];sd.data[i+3]=sd.data[i];sd.data[i]=sd.data[i+1]=sd.data[i+2]=255;}
+  skyAlpha=document.createElement('canvas');skyAlpha.width=W;skyAlpha.height=SKYH;
+  skyAlpha.getContext('2d').putImageData(sd,0,0);
+  c1.clearRect(0,0,W,H);c1.drawImage(mask,0,0);maskData=c1.getImageData(0,0,W,H).data;
+  buildStars();
+  for(let i=0;i<25;i++){spawnPart('petal',.4);const p=parts[parts.length-1];p.y+=rnd(0,250);p.life=1;}
+  let last=performance.now(),ws=0.4,n=0;
+  function frame(now){
+    requestAnimationFrame(frame);
+    const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+    const w=windAt(t);ws+=(w-ws)*dt*2;
+    if(ok){majNuages(t%3600);gl.uniform1f(uT,t%3600);gl.uniform1f(uW,w);gl.uniform1f(uWs,ws);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+    draw(t,dt,w);
+    if(++n===6){const nr=document.getElementById('noir');nr.style.opacity=0;setTimeout(()=>nr.remove(),600);}   // tout est prêt : le village apparaît
+  }
+  requestAnimationFrame(frame);
+});
+
+/* ================= Rudy au Village Fleuri : la planche du fumeur (marcher, fumer, jeter), sur la rue pavée ================= */
+const IMG=(function(){ try{ if(parent&&parent.RUDY_IMAGES) return parent.RUDY_IMAGES; }catch(e){} return null; })()||{marche:[],marchecig:[],fumer:[],jeter:[]};
+Object.keys(IMG).forEach(k=>IMG[k].forEach(src=>{ const i=new Image(); i.src=src; }));
+const YMIN=626, YMAX=700;          // la rue pavée devant les maisons
+const HMIN=150, HMAX=172;          // un peu plus grand que les portes des maisons (il est devant elles)
+const rudy=new Image(); rudy.id='rudyM'; rudy.alt=''; pano.appendChild(rudy);
+const ombre=document.createElement('div'); ombre.id='ombreM'; pano.appendChild(ombre);
+const btnF=document.getElementById('btnFumer'), btnJ=document.getElementById('btnJeter');
+let dedans=false, etat='repos', clope=false, sens=1, x=70, y=650, f=0, phase=0, dir=0, dirY=0, tPrec=0, parcours=0, cam=0, menu=false, arme=false;
+const DUREE={fumer:300,jeter:190,repos:520,reposcig:600}, VITESSE=1.25, PAS_M=0.17;
+const hRudy=()=>HMIN+(HMAX-HMIN)*(y-YMIN)/(YMAX-YMIN);
+function planche(){ if(etat==='fumer'||etat==='jeter') return etat; if(etat==='marche') return clope?'marchecig':'marche'; return 'repos'; }
+function images(){ const p=planche(); if(p==='repos') return clope?IMG.fumer.slice(4):[IMG.fumer[0]]; return IMG[p]; }
+function duree(){ const p=planche(); if(p==='repos') return clope?DUREE.reposcig:DUREE.repos; return DUREE[p]; }
+function pose(src){
+  if(src&&rudy.getAttribute('src')!==src) rudy.src=src;
+  const h=hRudy(), hi=h*800/660, bas=y+h*30/660;
+  rudy.style.height=(hi/PH*100)+'%'; rudy.style.top=((bas-hi)/PH*100)+'%';
+  rudy.style.left=(x/PW*100)+'%'; rudy.style.transform='translateX(-50%) scaleX('+sens+')';
+  ombre.style.left=(x/PW*100)+'%'; ombre.style.top=(y/PH*100)+'%';
+  ombre.style.width=(h*0.55/PW*100)+'%'; ombre.style.height=(h*0.10/PH*100)+'%';
+}
+function cadrer(direct){
+  const W=pano.offsetWidth, vw=vue.clientWidth, px=x/PW*W;
+  const cible=Math.max(0,Math.min(W-vw,px-vw/2));
+  cam=direct?cible:cam+(cible-cam)*0.16; vue.scrollLeft=cam;
+}
+function majBoutons(){
+  btnF.classList.toggle('off',clope||etat==='fumer'||etat==='jeter');
+  btnJ.classList.toggle('off',!clope||etat==='fumer'||etat==='jeter');
+}
+function rudyFume(){ if(clope||etat==='fumer'||etat==='jeter') return; etat='fumer'; f=0; phase=0; dir=dirY=0; majBoutons(); }
+function rudyJette(){ if(!clope||etat==='fumer'||etat==='jeter') return; etat='jeter'; f=0; phase=0; dir=dirY=0; majBoutons(); }
+function boucleRudy(t){
+  requestAnimationFrame(boucleRudy);
+  if(!tPrec) tPrec=t; const dt=Math.min((t-tPrec)/1000,0.05); tPrec=t;
+  if(dedans) return;
+  const h=hRudy(), libre=(etat==='repos'||etat==='marche')&&!menu;
+  if(libre){
+    if(dir!==0||dirY!==0){
+      if(dir!==0) sens=dir>0?1:-1;
+      if(etat!=='marche'){ etat='marche'; parcours=0; }
+      const ax=x, ay=y;
+      x=Math.max(45,Math.min(PW-45,x+dir*VITESSE*h*dt));
+      y=Math.max(YMIN,Math.min(YMAX,y+dirY*VITESSE*0.45*h*dt));        // il reste sur la route
+      parcours+=Math.hypot(x-ax,(y-ay)*1.6);
+    } else if(etat==='marche'){ etat='repos'; phase=0; f=0; }
+  } else if(etat==='jeter'){ x=Math.max(45,Math.min(PW-45,x+sens*VITESSE*0.55*h*dt)); }
+  let jeu=images();
+  if(etat==='marche'){ pose(jeu[Math.floor(parcours/(PAS_M*h))%jeu.length]); }
+  else{
+    phase+=dt*1000/duree();
+    if(phase>=1){ phase-=1; f++;
+      if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
+    pose(jeu[Math.min(f,jeu.length-1)]);
+  }
+  // tout à gauche : « Où voulez-vous aller ? » (seulement après être reparti un peu vers la droite)
+  if(x>230) arme=true;
+  if(arme&&!menu&&x<=50) montreMenu();
+  cadrer(false);
+}
+/* joystick : toutes les directions */
+(function(){
+  const z=document.getElementById('zoneJoy'), joy=document.getElementById('joy'), stick=document.getElementById('stick');
+  let actif=null, ox=0, oy=0, R=0;
+  const touche=e=>[].slice.call(e.changedTouches).filter(t=>t.identifier===actif)[0];
+  function bouge(cx,cy){ const dx=cx-ox, dy=cy-oy, d=Math.min(Math.hypot(dx,dy),R*0.62), a=Math.atan2(dy,dx);
+    stick.style.transform='translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px)';
+    const m=Math.hypot(dx,dy); if(m<R*0.18){ dir=dirY=0; return; } dir=dx/m; dirY=dy/m;
+    if(Math.abs(dir)<0.2) dir=0; if(Math.abs(dirY)<0.2) dirY=0; }
+  function lache(){ actif=null; dir=dirY=0; stick.style.transform='translate(0,0)'; }
+  [z,joy].forEach(el=>{
+    el.addEventListener('touchstart',e=>{ const t=e.changedTouches[0]; actif=t.identifier; const r=joy.getBoundingClientRect(); R=r.width/2;
+      if(el===joy){ ox=r.left+R; oy=r.top+R; } else { ox=t.clientX; oy=t.clientY; } bouge(t.clientX,t.clientY); e.preventDefault(); },{passive:false});
+    el.addEventListener('touchmove',e=>{ const t=touche(e); if(t){ bouge(t.clientX,t.clientY); e.preventDefault(); } },{passive:false});
+    el.addEventListener('touchend',e=>{ if(touche(e)) lache(); }); el.addEventListener('touchcancel',lache);
+    el.addEventListener('mousedown',e=>{ const r=joy.getBoundingClientRect(); R=r.width/2; ox=r.left+R; oy=r.top+R; actif='souris'; bouge(e.clientX,e.clientY);
+      const m=ev=>bouge(ev.clientX,ev.clientY), u=()=>{ lache(); removeEventListener('mousemove',m); removeEventListener('mouseup',u); };
+      addEventListener('mousemove',m); addEventListener('mouseup',u); });
+  });
+  const K={}; const majK=()=>{ dir=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0); dirY=(K.ArrowDown?1:0)-(K.ArrowUp?1:0); };
+  addEventListener('keydown',e=>{ if(e.key.startsWith('Arrow')){ K[e.key]=true; majK(); } else if(e.key==='f'||e.key==='F') rudyFume(); else if(e.key==='j'||e.key==='J') rudyJette(); });
+  addEventListener('keyup',e=>{ if(e.key.startsWith('Arrow')){ K[e.key]=false; majK(); } });
+  addEventListener('blur',lache); document.addEventListener('visibilitychange',lache);
+})();
+function appui(el,fn){ let t=0; const go=e=>{ if(e&&e.cancelable) e.preventDefault(); const n=performance.now(); if(n-t<350) return; t=n; fn(); };
+  el.addEventListener('touchstart',go,{passive:false}); el.addEventListener('click',go); }
+appui(btnF,rudyFume); appui(btnJ,rudyJette);
+
+
+/* ---------- la musique du village (la musique de Shinato est coupée ici, elle revient quand on repart) ---------- */
+function musiqueVille(){ try{ return parent.RUDY_AUDIO||null; }catch(e){ return null; } }
+function coupeMusique(){ try{ const m=musiqueVille(); if(m&&!m.paused) m.pause(); }catch(e){} }
+function remetMusique(){ try{ const m=musiqueVille(); if(m&&m.paused){ const q=m.play(); if(q&&q.catch) q.catch(()=>{}); } }catch(e){} }
+let iciVillage=true;
+coupeMusique(); const gardeMusique=setInterval(()=>{ if(iciVillage) coupeMusique(); },300);   // si quelque chose la relance, on la recoupe
+const bgm=new Audio(M+'village_musique.mp3'); bgm.loop=true; bgm.volume=0.8; bgm.preload='auto';
+function joueVillage(){ if(!iciVillage) return; try{ const q=bgm.play(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} }
+joueVillage();
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{ if(bgm.paused) joueVillage(); },{passive:true}));   // si le téléphone l'a bloquée : au premier toucher
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause(); else joueVillage(); });
+addEventListener('pagehide',()=>{ iciVillage=false; clearInterval(gardeMusique); bgm.pause(); remetMusique(); });
+
+/* « Où voulez-vous aller ? » (tout à gauche) : on reprend la moto */
+const boiteD=document.getElementById('depart');
+function montreMenu(){ menu=true; arme=false; dir=dirY=0; boiteD.style.display='flex'; }
+function cacheMenu(){ menu=false; boiteD.style.display='none'; x=Math.max(x,90); }
+appui(document.getElementById('departFermer'),cacheMenu);
+boiteD.querySelectorAll('.choix').forEach(b=>appui(b,()=>{ boiteD.style.display='none'; menu=false;
+  iciVillage=false; bgm.pause(); remetMusique();                       // on quitte le village : la musique de Shinato revient
+  try{ parent.postMessage({type:'village:destination',dest:b.getAttribute('data-d')},'*'); }catch(e){} }));
+addEventListener('resize',()=>{ cadrer(true); });
+majBoutons(); pose(IMG.fumer[0]); requestAnimationFrame(()=>{ cadrer(true); requestAnimationFrame(boucleRudy); });
+
+// ---------- barre de zoom (haut = zoomer, bas = dézoomer) ----------
+(function(){
+  const zr=document.getElementById('zoomRail'), zb=document.getElementById('zoomBout'), zz=document.getElementById('zoom');
+  function placeZoom(){ zb.style.top=((ZMAX-ZOOM)/(ZMAX-ZMIN)*100)+'%'; }
+  function regleZoom(v){ ZOOM=Math.max(ZMIN,Math.min(ZMAX,v)); taille(); try{ cadrer(true); }catch(e){} placeZoom(); try{ localStorage.setItem('village_zoom',ZOOM.toFixed(3)); }catch(e){} }
+  let zid=null;
+  function zmove(e){ const r=zr.getBoundingClientRect(); regleZoom(ZMAX-Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*(ZMAX-ZMIN)); }
+  zz.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(e.target.tagName==='B'){ regleZoom(ZOOM+0.1*parseFloat(e.target.dataset.z)); return; } zid=e.pointerId; try{ zz.setPointerCapture(zid); }catch(_){} zmove(e); });
+  zz.addEventListener('pointermove',e=>{ if(e.pointerId===zid) zmove(e); });
+  ['pointerup','pointercancel'].forEach(n=>zz.addEventListener(n,e=>{ if(e.pointerId===zid) zid=null; }));
+  addEventListener('wheel',e=>{ regleZoom(ZOOM*(e.deltaY>0?1/1.06:1.06)); },{passive:true});
+  addEventListener('resize',placeZoom);
+  placeZoom();
+})();
+</script>
+<style>/* « Où voulez-vous aller ? » sur 2 colonnes : toutes les destinations se voient */
+#depart .carte{display:grid!important;grid-template-columns:1fr 1fr;column-gap:2.4vmin;row-gap:2vmin;align-content:start;width:min(92vw,760px)!important;min-width:0!important;box-sizing:border-box;padding:4vmin 4.5vmin 4.5vmin!important}
+#depart .carte h2{grid-column:1/-1;margin:0 0 1vmin!important}
+#depart .carte .choix{display:block;margin:0!important;width:auto!important;box-sizing:border-box;padding:2.6vmin 2vmin!important;font-size:clamp(12px,3.1vmin,24px)!important;line-height:1.1!important}
+#depart .carte .choix[style*="display:none"],#depart .carte .choix[style*="display: none"]{display:none!important}
+</style>
+</body>
+</html>

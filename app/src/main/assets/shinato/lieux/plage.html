@@ -745,6 +745,7 @@ else carte.addEventListener("load",demarre);
  <div class="choix" id="versAeroport">L'AÉROPORT</div>
  <div class="choix" id="versChaliaville">CHALIAVILLE</div>
  <div class="choix" id="versGarrett">GARRETT PARC</div>
+ <div class="choix" id="versVillage">VILLAGE FLEURI</div>
 </div></div>
 <script>/* PONT-L'ADES : le choix n'apparaît qu'après « INFORMATION SUR MIDA » (le costaud du Barding) */
 setInterval(function(){ var b=document.getElementById('versPontLades'); if(!b) return; var ok=false; try{ ok=localStorage.getItem('pontlades_debloque')==='1'; }catch(e){} b.style.display=ok?'':'none'; },400);</script>
@@ -798,6 +799,10 @@ setInterval(function(){ var b=document.getElementById('versPontLades'); if(!b) r
  // GARRETT PARC : on reprend la moto
  window.appuiSur(document.getElementById("versGarrett"),function(){
   cache(); try{ window.parent.postMessage({type:"plage:destination",dest:"garrett"},"*"); }catch(e){}
+ });
+ // VILLAGE FLEURI : on reprend la moto
+ window.appuiSur(document.getElementById("versVillage"),function(){
+  cache(); try{ window.parent.postMessage({type:"plage:destination",dest:"village"},"*"); }catch(e){}
  });
 })();
 </script>

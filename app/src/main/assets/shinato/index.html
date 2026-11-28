@@ -229,7 +229,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05060a;
 <script>
 /* Arrivée directe dans un lieu (MAP du téléphone depuis la chambre) : on cache la rue tout de suite,
    pour ne pas la voir une seconde avant le lieu. */
-(function(){ try{ var t=localStorage.getItem("rudy_teleport"), n={plage:"la plage",vaviel:"Vaviel",ville:"la ville délabrée",delabree:"la ville délabrée",boulevard:"le boulevard",mitsuda:"Mitsuda",rembourg:"Rembourg"}[t];
+(function(){ try{ var t=localStorage.getItem("rudy_teleport"), n={plage:"la plage",vaviel:"Vaviel",ville:"la ville délabrée",delabree:"la ville délabrée",boulevard:"le boulevard",mitsuda:"Mitsuda",rembourg:"Rembourg",village:"le Village Fleuri"}[t];
   if(n){ var c=document.getElementById("voyageCouv"); document.getElementById("voyageTxt").textContent="En route vers "+n+"…"; c.style.display="flex"; } }catch(e){} })();
 </script>
 <div id="vue">
@@ -1323,6 +1323,7 @@ else carte.addEventListener("load",demarre);
  <button class="choix" id="versAeroport" style="margin-top:2.4vmin">L'AÉROPORT</button>
  <button class="choix" id="versChaliaville" style="margin-top:2.4vmin">CHALIAVILLE</button>
  <button class="choix" id="versGarrett" style="margin-top:2.4vmin">GARRETT PARC</button>
+ <button class="choix" id="versVillage" style="margin-top:2.4vmin">VILLAGE FLEURI</button>
  <button class="choix" id="versCombatFinal" style="margin-top:2.4vmin;display:none">COMBAT FINAL</button>
 </div></div>
 <script>/* COMBAT FINAL : la case n'apparaît que quand les 13 pierres de la Statue sont débloquées */
@@ -1503,6 +1504,7 @@ window.addEventListener("message",function(e){
  window.appuiSur(document.getElementById("versAeroport"),function(){ partEnMoto("aeroport"); });
  window.appuiSur(document.getElementById("versChaliaville"),function(){ partEnMoto("chaliaville"); });
  window.appuiSur(document.getElementById("versGarrett"),function(){ partEnMoto("garrett"); });
+ window.appuiSur(document.getElementById("versVillage"),function(){ partEnMoto("village"); });
 
  // arrivée de la moto : c'est ici qu'on enchaînera sur la plage (fichier à venir)
  window.addEventListener("message",function(e){
@@ -1674,7 +1676,7 @@ window.addEventListener("message",function(e){
    if(e.data.type==="plaquette:ko"){ try{ localStorage.setItem("ile_retour","1"); }catch(err){} window.pontladesFin(false); }
    return;
   }
-  if(e.data && (e.data.type==="delabree:destination"||e.data.type==="vaviel:destination"||e.data.type==="mitsuda:destination"||e.data.type==="rembourg:destination"||e.data.type==="aeroport:destination"||e.data.type==="chaliaville:destination"||e.data.type==="garrett:destination") && (e.data.dest==="garrett"||e.data.dest==="chaliaville"||e.data.dest==="aeroport"||e.data.dest==="pontlades"||e.data.dest==="shinato"||e.data.dest==="plage"||e.data.dest==="delabree"||e.data.dest==="vaviel"||e.data.dest==="boulevard"||e.data.dest==="mitsuda"||e.data.dest==="rembourg")){
+  if(e.data && (e.data.type==="delabree:destination"||e.data.type==="vaviel:destination"||e.data.type==="mitsuda:destination"||e.data.type==="rembourg:destination"||e.data.type==="aeroport:destination"||e.data.type==="chaliaville:destination"||e.data.type==="garrett:destination"||e.data.type==="village:destination") && (e.data.dest==="village"||e.data.dest==="garrett"||e.data.dest==="chaliaville"||e.data.dest==="aeroport"||e.data.dest==="pontlades"||e.data.dest==="shinato"||e.data.dest==="plage"||e.data.dest==="delabree"||e.data.dest==="vaviel"||e.data.dest==="boulevard"||e.data.dest==="mitsuda"||e.data.dest==="rembourg")){
    // depuis le bout gauche de la ville délabrée : la moto, vers Shinato (bout droit de la ville) ou vers la plage (bout gauche)
    window.DESTINATION_MOTO=e.data.dest==="shinato"?"ville":e.data.dest;
    var cmv=document.getElementById("moto"); if(!cmv) return;
@@ -1683,7 +1685,7 @@ window.addEventListener("message",function(e){
    window.minuterieLibre(function(){ try{ cmv.focus(); }catch(err){} },300);
    return;
   }
-  if(e.data && e.data.type==="plage:destination" && (e.data.dest==="garrett"||e.data.dest==="chaliaville"||e.data.dest==="aeroport"||e.data.dest==="pontlades"||e.data.dest==="shinato"||e.data.dest==="delabree"||e.data.dest==="vaviel"||e.data.dest==="boulevard"||e.data.dest==="mitsuda"||e.data.dest==="rembourg")){
+  if(e.data && e.data.type==="plage:destination" && (e.data.dest==="village"||e.data.dest==="garrett"||e.data.dest==="chaliaville"||e.data.dest==="aeroport"||e.data.dest==="pontlades"||e.data.dest==="shinato"||e.data.dest==="delabree"||e.data.dest==="vaviel"||e.data.dest==="boulevard"||e.data.dest==="mitsuda"||e.data.dest==="rembourg")){
    // depuis la plage : on reprend la moto (vers Shinato, la ville, ou vers la ville délabrée)
    window.DESTINATION_MOTO=e.data.dest==="shinato"?"ville":e.data.dest;
    var cm=document.getElementById("moto"); if(!cm) return;
@@ -1808,6 +1810,16 @@ window.addEventListener("message",function(e){
    window.minuterieLibre(function(){
     var cadre=document.getElementById("moto"); if(!cadre) return;
     var o=LIEU_OCTETS("lieux/rembourg.html");
+    cadre.srcdoc=new TextDecoder("utf-8").decode(o);
+    window.minuterieLibre(function(){ try{ cadre.focus(); }catch(e){} },300);
+   },2200);
+   return;
+  }
+  if(e.data && e.data.type==="rudyMoto:arrivee" && window.DESTINATION_MOTO==="village"){
+   // « Arrivé » : on arrive tout à gauche du Village Fleuri, tourné vers la droite (le village a sa propre musique)
+   window.minuterieLibre(function(){
+    var cadre=document.getElementById("moto"); if(!cadre) return;
+    var o=LIEU_OCTETS("lieux/village.html");
     cadre.srcdoc=new TextDecoder("utf-8").decode(o);
     window.minuterieLibre(function(){ try{ cadre.focus(); }catch(e){} },300);
    },2200);
@@ -2568,7 +2580,7 @@ window.addEventListener("message",function(e){
  window.teleporteVers=function(lieu){
   telAncien=true;                                    // après le voyage, le téléphone se recharge à neuf
   if(lieu==="combatfinal"){ window.libereLieux(); window.DESTINATION_MOTO="combatfinal"; dir=0; window.pauseRue(); window.lanceCombatFinal(); return; }   // MAP : directement dans le combat final
-  var dest={plage:"plage",vaviel:"vaviel",ville:"delabree",delabree:"delabree",boulevard:"boulevard",mitsuda:"mitsuda",rembourg:"rembourg",aeroport:"aeroport",chaliaville:"chaliaville",garrett:"garrett",palais:"palais"}[lieu];
+  var dest={plage:"plage",vaviel:"vaviel",ville:"delabree",delabree:"delabree",boulevard:"boulevard",mitsuda:"mitsuda",rembourg:"rembourg",aeroport:"aeroport",chaliaville:"chaliaville",garrett:"garrett",palais:"palais",village:"village"}[lieu];
   if(lieu==="home"){ try{ if(window.Chambre&&window.Chambre.rentrer) window.Chambre.rentrer(); }catch(e){} return; }
   try{ if(window.RUDY_AUDIO&&window.RUDY_AUDIO.paused){ var pr=window.RUDY_AUDIO.play(); if(pr&&pr.catch) pr.catch(function(){}); } }catch(e){}
   var cm=document.getElementById("moto");
@@ -2583,7 +2595,7 @@ window.addEventListener("message",function(e){
   window.DESTINATION_MOTO=dest; dir=0; window.pauseRue();
   if(!cm){ cm=document.createElement("iframe"); cm.id="moto"; cm.setAttribute("allow","autoplay; fullscreen"); document.body.appendChild(cm); }
   // un écran de voyage le temps que le lieu se dessine : la rue ne se montre plus entre les deux
-  if(couv){ document.getElementById("voyageTxt").textContent="En route vers "+({plage:"la plage",vaviel:"Vaviel",ville:"la ville délabrée",delabree:"la ville délabrée",boulevard:"le boulevard",mitsuda:"Mitsuda",rembourg:"Rembourg",aeroport:"l'aéroport",chaliaville:"Chaliaville",garrett:"Garrett Parc",palais:"Miria City"}[lieu]||"là-bas")+"…"; couv.style.display="flex"; }
+  if(couv){ document.getElementById("voyageTxt").textContent="En route vers "+({plage:"la plage",vaviel:"Vaviel",ville:"la ville délabrée",delabree:"la ville délabrée",boulevard:"le boulevard",mitsuda:"Mitsuda",rembourg:"Rembourg",aeroport:"l'aéroport",chaliaville:"Chaliaville",garrett:"Garrett Parc",palais:"Miria City",village:"le Village Fleuri"}[lieu]||"là-bas")+"…"; couv.style.display="flex"; }
   var fini=false, cache=function(){ if(fini) return; fini=true; window.minuterieLibre(function(){ if(couv) couv.style.display="none"; },250); };
   cm.onload=cache; window.minuterieLibre(cache,8000);
   cm.style.pointerEvents="auto"; cm.srcdoc=new TextDecoder("utf-8").decode(LIEU_OCTETS("lieux/"+dest+".html")); cm.style.display="block";
