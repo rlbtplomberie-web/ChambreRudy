@@ -586,6 +586,122 @@ addEventListener('message',e=>{
   if(e.data.type==='salon:ko'){ salonFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }
 });
 
+/* ---------- les habitants du village : la femme en noir au café, la fumeuse, la lectrice, l'homme qui boit, la vieille femme qui se promène ---------- */
+(function(){
+  const ANC={"noire": [[242, 716, 0.43], [240, 716, 0.421], [243, 717, 0.434], [240, 715, 0.423], [260, 712, 0.456], [242, 715, 0.432]], "fumeuse": [[234, 710, 0.376], [230, 711, 0.348], [227, 712, 0.357], [252, 711, 0.397], [227, 714, 0.363], [265, 713, 0.451]], "lectrice": [[353, 724, 0.544], [343, 718, 0.542], [347, 720, 0.543], [347, 710, 0.542], [343, 714, 0.541], [337, 718, 0.547]], "vieille": [[392, 685, 0.487], [252, 689, 0.431], [396, 684, 0.513], [197, 688, 0.505], [381, 684, 0.455], [324, 689, 0.338]], "buveur": [[339, 511, 0.5], [336, 517, 0.499], [338, 526, 0.503], [337, 514, 0.499], [335, 512, 0.499], [349, 509, 0.516]]};                         // pour chaque image : largeur, hauteur, point d'appui (pieds ou tête)
+  const H0=HMIN;                             // la taille de Rudy au fond de la rue
+  const D=[
+    {n:'noire',   x:300,  y:618, k:.98, t:.75, z:25},
+    {n:'buveur',  x:668,  y:606, k:.64, t:.90, z:25},
+    {n:'lectrice',x:1586, y:604, k:.78, t:1.10,z:25},
+    {n:'fumeuse', x:1898, y:606, k:.97, t:.85, z:25, fumee:true},
+    {n:'vieille', x:300,  y:684, k:.97*(HMIN+(684-YMIN)*(HMAX-HMIN)/(YMAX-YMIN))/HMIN, t:.30, z:29, marche:true}
+  ];
+  const IMGS={};
+  D.forEach(d=>{IMGS[d.n]=[];for(let i=0;i<6;i++){const u='/assets/shinato/m/village_'+d.n+'_'+i+'.webp';const im=new Image();im.src=u;if(im.decode)im.decode().catch(()=>{});IMGS[d.n].push(u);}
+    const el=document.createElement('img');el.alt='';el.draggable=false;
+    el.style.cssText='position:absolute;pointer-events:none;z-index:'+d.z+';transform-origin:50% 100%';
+    pano.appendChild(el);d.el=el;d.f=0;d.tt=Math.random()*d.t;d.dir=-1;d.pause=0;});
+  // la fumée de la fumeuse (dessinée ici) : petites volutes grises qui montent et s'effacent
+  const fum=document.createElement('canvas');fum.width=220;fum.height=260;
+  fum.style.cssText='position:absolute;pointer-events:none;z-index:26';pano.appendChild(fum);const fx=fum.getContext('2d');
+  const BOUT=[[.084,.566],[.25,.099],[.22,.09],[.004,.141],[.01,.172],[.064,.569]];   // le bout de la cigarette sur chaque image
+  const BOUCHE=[.35,.12];const parts=[];
+  const VOLUTE=document.createElement('canvas');VOLUTE.width=VOLUTE.height=32;   /* une volute préparée une seule fois */
+  {const v=VOLUTE.getContext('2d'),g=v.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(232,232,238,1)');g.addColorStop(1,'rgba(232,232,238,0)');v.fillStyle=g;v.fillRect(0,0,32,32);}
+  function place(d){
+    const a=ANC[d.n][d.f],h=H0*d.k,w=h*a[0]/a[1];
+    d.el.style.height=(h/PH*100)+'%';d.el.style.top=((d.y-h)/PH*100)+'%';
+    const g=d.dir>0&&d.marche;                  // la vieille femme regarde à gauche sur ta planche : on la retourne quand elle va à droite
+    const ax=g?(1-a[2]):a[2];
+    d.el.style.left=((d.x-ax*w)/PW*100)+'%';d.el.style.transform=g?'scaleX(-1)':'none';
+    d.box={x0:d.x-ax*w,y0:d.y-h,w,h};
+  }
+  D.forEach(d=>{d.el.src=IMGS[d.n][0];place(d);});
+  let der=performance.now();
+  (function tour(now){
+    requestAnimationFrame(tour);
+    const dt=Math.min(.05,(now-der)/1000);der=now;
+    if(typeof dedans!=='undefined'&&dedans) return;     // pendant un jeu, les habitants ne bougent plus
+    for(const d of D){
+      if(d.marche){
+        if(d.pause>0){d.pause-=dt;}
+        else{d.x+=d.dir*42*dt;
+          if(d.x<120){d.x=120;d.dir=1;d.pause=1.2;} if(d.x>PW-120){d.x=PW-120;d.dir=-1;d.pause=1.2;}}
+        d.el.style.zIndex=(d.y>y)?31:29;            // devant ou derrière Rudy selon où il est dans la rue
+      }
+      let chg=!!d.marche;
+      d.tt+=dt;if(d.tt>=d.t&&!(d.marche&&d.pause>0)){d.tt=0;d.f=(d.f+1)%6;d.el.src=IMGS[d.n][d.f];chg=true;}
+      if(chg)place(d);   /* les habitants immobiles ne sont replacés que quand leur image change */
+      if(d.fumee){
+        const b=d.box;const fx0=b.x0+b.w*.5-110,fy0=b.y0-60;
+        fum.style.left=(fx0/PW*100)+'%';fum.style.top=(fy0/PH*100)+'%';fum.style.width=(220/PW*100)+'%';fum.style.height=(260/PH*100)+'%';
+        const t=BOUT[d.f];
+        if(Math.random()<dt*7)parts.push({x:b.x0+t[0]*b.w-fx0,y:b.y0+t[1]*b.h-fy0,vx:(Math.random()-.5)*6,vy:-14-Math.random()*8,r:1.5,a:.55,v:0});
+        if(d.f===3&&Math.random()<dt*12)parts.push({x:b.x0+BOUCHE[0]*b.w-fx0,y:b.y0+BOUCHE[1]*b.h-fy0,vx:-18-Math.random()*10,vy:-6-Math.random()*6,r:2.5,a:.5,v:0});  // elle souffle
+      }
+    }
+    if(parts.length||tour.sale){fx.clearRect(0,0,220,260);tour.sale=parts.length>0;}
+    for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.v+=dt;q.x+=q.vx*dt+Math.sin(q.v*2.2+i)*.25;q.y+=q.vy*dt;q.r+=dt*5;q.a-=dt*.22;
+      if(q.a<=0||q.y<0){parts.splice(i,1);continue;}
+      fx.globalAlpha=q.a;fx.drawImage(VOLUTE,q.x-q.r,q.y-q.r,q.r*2,q.r*2);}
+    fx.globalAlpha=1;
+  })(performance.now());
+})();
+
+{const st=document.createElement('style');st.textContent='.bulleManga{position:absolute;z-index:40;transform:translate(-50%,-100%);max-width:34%;background:#fff;color:#111;border:3px solid #111;border-radius:22px;padding:1.4vmin 2.6vmin;font:700 3.4vmin "Comic Sans MS","Bangers",Arial,sans-serif;text-align:center;box-shadow:0 .6vmin 0 rgba(0,0,0,.35);pointer-events:auto;animation:bmPop .25s ease-out}'+
+  '.bulleManga:after{content:"";position:absolute;left:50%;bottom:-2.4vmin;transform:translateX(-50%);border:1.4vmin solid transparent;border-top:2.2vmin solid #111}'+
+  '.bulleManga:before{content:"";position:absolute;left:50%;bottom:-1.6vmin;transform:translateX(-50%);border:1vmin solid transparent;border-top:1.7vmin solid #fff;z-index:1}'+
+  '@keyframes bmPop{from{transform:translate(-50%,-100%) scale(.6);opacity:0}to{transform:translate(-50%,-100%) scale(1);opacity:1}}';document.head.appendChild(st);}
+/* ---------- PARLER aux habitants : leur vidéo se lance (l'homme qui boit ; la lectrice — après sa vidéo, Rudy est mort : -300 € et devant l'hôpital de Vaviel) ---------- */
+function parlerVideo(BUV_X,SRC,apres,phrase){
+  // la vidéo est chargée EN ENTIER en mémoire dès l'arrivée au village : elle ne se figera pas pendant qu'elle passe
+  let mem=null;function vidMem(){if(!mem)mem=fetch(SRC).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>URL.createObjectURL(new Blob([b],{type:'video/mp4'}))).catch(()=>SRC);return mem;}
+  vidMem();
+  const btn=document.createElement('div');btn.className='btn';btn.textContent='PARLER';btn.style.display='none';
+  document.getElementById('actions').insertBefore(btn,document.getElementById('actions').firstChild);
+  const v=document.createElement('video');v.setAttribute('playsinline','');v.preload='auto';
+  v.style.cssText='position:fixed;inset:0;width:100vw;height:100dvh;object-fit:contain;background:#000;z-index:90;display:none';
+  document.body.appendChild(v);
+  let enCours=false;
+  ['pointerdown','touchstart','click'].forEach(ev=>v.addEventListener(ev,e=>e.stopPropagation()));
+  (function surveille(){requestAnimationFrame(surveille);const ok=!dedans&&!menu&&!enCours&&Math.abs(x-BUV_X)<75;btn.style.display=ok?'block':'none';})();
+  function fin(){if(!enCours)return;enCours=false;v.pause();v.style.display='none';
+    if(apres){apres();return;}      // la suite après la vidéo (la lectrice : hôpital)
+    dedans=false;tPrec=0;joueVillage();}
+  v.addEventListener('ended',e=>{const d=v.duration;   // une fin trop tôt venue du téléphone (pas le bouton ⏩) : la vidéo continue
+    if(e.isTrusted&&enCours&&isFinite(d)&&d>0&&v.currentTime<d-1)return void v.play().catch(()=>{});fin();});
+  setInterval(()=>{if(enCours&&v.paused&&!v.ended&&v.src){const d=v.duration;if(!(isFinite(d)&&v.currentTime>=d-.3))v.play().catch(()=>{});}},300);   // si le téléphone la met en pause, elle repart
+  function lance(){
+    bgm.pause();                                         // la musique du village se coupe pendant la vidéo
+    v.style.display='block';
+    vidMem().then(url=>{if(!enCours)return;if(v.src!==url)v.src=url;else v.currentTime=0;v.muted=false;v.volume=1;
+      const q=v.play();if(q&&q.catch)q.catch(()=>{v.muted=true;v.play().catch(()=>fin());});});
+  }
+  appui(btn,()=>{
+    if(dedans||enCours)return;
+    enCours=true;dedans=true;dir=dirY=0;btn.style.display='none';
+    if(!phrase){lance();return;}
+    // Rudy parle d'abord : bulle manga au-dessus de sa tête (elle ne cache pas les personnages), puis la vidéo
+    sens=(BUV_X>=x)?1:-1;
+    const b=document.createElement('div');b.className='bulleManga';b.textContent=phrase;
+    b.style.left=(x/PW*100)+'%';b.style.top=((y-hRudy()*1.18)/PH*100)+'%';pano.appendChild(b);
+    let fini=false;const suite=()=>{if(fini)return;fini=true;b.remove();lance();};
+    setTimeout(()=>{b.addEventListener('pointerdown',e=>{e.stopPropagation();suite();});},600);
+    setTimeout(suite,3200);
+  });
+}
+parlerVideo(300,'/assets/shinato/m/village_cafe_parler.mp4',()=>{                   // la femme en noir du café : après sa vidéo, devant l'hôpital de Vaviel
+  dedans=true;dir=dirY=0;bgm.pause();
+  try{parent.postMessage({type:'hopital:fin'},'*');}catch(e){}
+},"Excusez-moi, connaissez-vous le quartier ?");
+parlerVideo(668,'/assets/shinato/m/village_buveur_parler.mp4',null);                 // l'homme qui boit
+parlerVideo(1586,'/assets/shinato/m/village_lectrice_parler.mp4',()=>{             // la lectrice : après sa vidéo, Rudy est considéré comme mort
+  try{(window.top.argentGain||window.parent.argentGain)(-300);}catch(e){}            // il perd 300 €
+  dedans=true;dir=dirY=0;bgm.pause();
+  try{parent.postMessage({type:'hopital:fin'},'*');}catch(e){}                       // devant l'hôpital de Vaviel
+});
+
 /* « Où voulez-vous aller ? » (tout à gauche) : on reprend la moto */
 const boiteD=document.getElementById('depart');
 function montreMenu(){ menu=true; arme=false; dir=dirY=0; boiteD.style.display='flex'; }
