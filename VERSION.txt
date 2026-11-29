@@ -1,1 +1,1 @@
-maj-376 : Village Fleuri — porte bleue → jeu de la maison (SORTIE à l'arrivée ou après la victoire ; K.O. -> hôpital de Vaviel)
+maj-377 : Village Fleuri — porte bleue de gauche → jeu du salon (SORTIR après la victoire ; K.O. -> hôpital de Vaviel)

@@ -553,6 +553,39 @@ addEventListener('message',e=>{
   if(e.data.type==='maison:ko'){ maisonFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }
 });
 
+/* ---------- devant la porte bleue tout à gauche (à côté du café) : flèche jaune vers le haut + ENTRÉE → le jeu du salon (on peut y retourner quand on veut) ---------- */
+const PORTE3_X=115;                                   // le milieu de la porte bleue de gauche sur le décor
+const flS3=document.createElement('div');flS3.id='flechePorteSalon';
+flS3.style.cssText='position:absolute;z-index:31;display:none;pointer-events:none;width:12vmin;height:15vmin;transform:translate(-50%,-100%);filter:drop-shadow(0 0 1.2vmin rgba(255,225,40,1)) drop-shadow(0 0 3vmin rgba(255,200,0,.8))';
+flS3.innerHTML='<svg viewBox="0 0 100 120" width="100%" height="100%" style="animation:flSdb .7s ease-in-out infinite alternate"><path d="M50 4 L94 52 L66 52 L66 116 L34 116 L34 52 L6 52 Z" fill="#ffe400" stroke="#fff7b0" stroke-width="5" stroke-linejoin="round"/></svg>';
+pano.appendChild(flS3);
+const btnS3=document.createElement('div');btnS3.className='btn';btnS3.textContent='ENTRÉE';btnS3.style.display='none';
+document.getElementById('actions').insertBefore(btnS3,document.getElementById('actions').firstChild);
+(function surveillePorteSalon(){
+  requestAnimationFrame(surveillePorteSalon);
+  const devant=!dedans&&!menu&&Math.abs(x-PORTE3_X)<45;
+  flS3.style.display=devant?'block':'none';btnS3.style.display=devant?'block':'none';
+  if(devant){flS3.style.left=(PORTE3_X/PW*100)+'%';flS3.style.top=((y-hRudy()*1.12)/PH*100)+'%';}
+})();
+let salonJeu=null;
+function salonFerme(){sdbNoir.style.display='none';if(salonJeu){salonJeu.style.display='none';salonJeu.style.opacity='0';salonJeu.src='about:blank';}}
+appui(btnS3,()=>{
+  if(dedans) return;
+  if(!salonJeu){salonJeu=document.createElement('iframe');salonJeu.id='salonJeu';salonJeu.setAttribute('allow','autoplay; fullscreen');
+    salonJeu.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:85;background:#000;display:none;opacity:0;transition:opacity .35s';document.body.appendChild(salonJeu);}
+  dedans=true; dir=dirY=0; flS3.style.display=btnS3.style.display='none';
+  bgm.pause();                                        // le jeu a sa propre musique
+  sdbNoir.style.display='block';                      // écran noir tant que le jeu n'est pas prêt
+  salonJeu.style.opacity='0';salonJeu.style.display='block';salonJeu.src='/assets/shinato/lieux/salon-deux-femmes.html';
+  const t0=Date.now();(function suit(){if(!salonJeu||salonJeu.style.display!=='block')return;let w=null;try{w=salonJeu.contentWindow;}catch(e){}
+    if(Date.now()-t0>20000||(w&&w.__pretShinato)){salonJeu.style.opacity='1';setTimeout(()=>{sdbNoir.style.display='none';try{salonJeu.focus();}catch(e){}},400);return;}setTimeout(suit,100);})();
+});
+addEventListener('message',e=>{
+  if(!e.data) return;
+  if(e.data.type==='salon:sortie'){ salonFerme(); dedans=false; tPrec=0; x=PORTE3_X; y=YMIN+6; sens=1; etat='repos'; f=0; cadrer(true); joueVillage(); }   // devant la porte par où il est entré
+  if(e.data.type==='salon:ko'){ salonFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }
+});
+
 /* « Où voulez-vous aller ? » (tout à gauche) : on reprend la moto */
 const boiteD=document.getElementById('depart');
 function montreMenu(){ menu=true; arme=false; dir=dirY=0; boiteD.style.display='flex'; }
