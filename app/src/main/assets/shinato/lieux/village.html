@@ -369,6 +369,7 @@ Promise.all([loadImg(M+'village_fond.webp'),loadImg(M+'village_masque.webp'),loa
   let last=performance.now(),ws=0.4,n=0;
   function frame(now){
     requestAnimationFrame(frame);
+    if(typeof dedans!=='undefined'&&dedans){last=now;return;}   // pendant la salle de bain, le décor du village ne se dessine plus (le téléphone garde toute sa force pour le jeu)
     const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
     const w=windAt(t);ws+=(w-ws)*dt*2;
     if(ok){majNuages(t%3600);gl.uniform1f(uT,t%3600);gl.uniform1f(uW,w);gl.uniform1f(uWs,ws);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
@@ -477,9 +478,47 @@ coupeMusique(); const gardeMusique=setInterval(()=>{ if(iciVillage) coupeMusique
 const bgm=new Audio(M+'village_musique.mp3'); bgm.loop=true; bgm.volume=0.8; bgm.preload='auto';
 function joueVillage(){ if(!iciVillage) return; try{ const q=bgm.play(); if(q&&q.catch) q.catch(()=>{}); }catch(e){} }
 joueVillage();
-['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{ if(bgm.paused) joueVillage(); },{passive:true}));   // si le téléphone l'a bloquée : au premier toucher
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause(); else joueVillage(); });
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{ if(bgm.paused&&!dedans) joueVillage(); },{passive:true}));   // si le téléphone l'a bloquée : au premier toucher
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) bgm.pause(); else if(!dedans) joueVillage(); });
 addEventListener('pagehide',()=>{ iciVillage=false; clearInterval(gardeMusique); bgm.pause(); remetMusique(); });
+
+/* ---------- devant la porte rouge (la maison en briques) : flèche jaune vers le haut + ENTRÉE → la salle de bain (on peut y retourner quand on veut) ---------- */
+const PORTE_X=570;                                    // le milieu de la porte rouge sur le décor
+{const st=document.createElement('style');st.textContent='@keyframes flSdb{from{transform:translateY(0)}to{transform:translateY(-2.2vmin)}}';document.head.appendChild(st);}
+const flS=document.createElement('div');flS.id='flechePorte';
+flS.style.cssText='position:absolute;z-index:31;display:none;pointer-events:none;width:12vmin;height:15vmin;transform:translate(-50%,-100%);filter:drop-shadow(0 0 1.2vmin rgba(255,225,40,1)) drop-shadow(0 0 3vmin rgba(255,200,0,.8))';
+flS.innerHTML='<svg viewBox="0 0 100 120" width="100%" height="100%" style="animation:flSdb .7s ease-in-out infinite alternate"><path d="M50 4 L94 52 L66 52 L66 116 L34 116 L34 52 L6 52 Z" fill="#ffe400" stroke="#fff7b0" stroke-width="5" stroke-linejoin="round"/></svg>';
+pano.appendChild(flS);
+const btnS=document.createElement('div');btnS.className='btn';btnS.textContent='ENTRÉE';btnS.style.display='none';
+document.getElementById('actions').insertBefore(btnS,document.getElementById('actions').firstChild);
+(function surveillePorte(){
+  requestAnimationFrame(surveillePorte);
+  const devant=!dedans&&!menu&&Math.abs(x-PORTE_X)<55;
+  flS.style.display=devant?'block':'none';btnS.style.display=devant?'block':'none';
+  if(devant){flS.style.left=(PORTE_X/PW*100)+'%';flS.style.top=((y-hRudy()*1.12)/PH*100)+'%';}
+})();
+let sdbJeu=null;
+const sdbNoir=document.createElement('div');sdbNoir.style.cssText='position:fixed;inset:0;z-index:84;background:#000;display:none';document.body.appendChild(sdbNoir);   // écran noir pendant que le jeu se prépare
+function sdbFerme(){sdbNoir.style.display='none';if(sdbJeu){sdbJeu.style.display='none';sdbJeu.style.opacity='0';sdbJeu.src='about:blank';}}
+appui(btnS,()=>{
+  if(dedans) return;
+  if(!sdbJeu){sdbJeu=document.createElement('iframe');sdbJeu.id='sdbJeu';sdbJeu.setAttribute('allow','autoplay; fullscreen');
+    sdbJeu.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:85;background:#000;display:none;opacity:0;transition:opacity .35s';document.body.appendChild(sdbJeu);}
+  dedans=true; dir=dirY=0; flS.style.display=btnS.style.display='none';
+  bgm.pause();                                        // le jeu a sa propre musique
+  sdbNoir.style.display='block';
+  sdbJeu.style.opacity='0';sdbJeu.style.display='block';sdbJeu.src='/assets/shinato/lieux/salle-de-bain.html';
+  // écran noir tant que le jeu n'est pas prêt (images préparées, musique lancée), puis il apparaît d'un coup
+  const t0=Date.now();(function suit(){if(!sdbJeu||sdbJeu.style.display!=='block')return;let w=null;try{w=sdbJeu.contentWindow;}catch(e){}
+    if(Date.now()-t0>20000||(w&&w.__pretShinato)){sdbJeu.style.opacity='1';setTimeout(()=>{sdbNoir.style.display='none';try{sdbJeu.focus();}catch(e){}},400);return;}setTimeout(suit,100);})();
+});
+addEventListener('message',e=>{
+  if(!e.data) return;
+  if(e.data.type==='sdb:sortie'){ sdbFerme(); dedans=false; tPrec=0; x=PORTE_X; y=YMIN+6; sens=1; etat='repos'; f=0; cadrer(true); joueVillage(); }   // devant la porte par où il est entré
+  if(e.data.type==='sdb:ko'){ sdbFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }
+});
+// tant qu'il est dans la salle de bain, la musique du village reste coupée
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&dedans) bgm.pause(); });
 
 /* « Où voulez-vous aller ? » (tout à gauche) : on reprend la moto */
 const boiteD=document.getElementById('depart');
