@@ -1082,11 +1082,17 @@ againEl.addEventListener('pointerdown',e=>{e.stopPropagation();resetFight();});
 const vidEl=document.createElement('video');vidEl.setAttribute('playsinline','');vidEl.preload='auto';vidEl.src=VIDKO1;vidEl._src=VIDKO1;
 vidEl.style.cssText='position:fixed;inset:0;width:100vw;height:100dvh;object-fit:contain;background:#000;z-index:9;display:none';document.body.appendChild(vidEl);
 let vidOn=false;
+function sdbPauseJeu(on){
+  try{document.querySelectorAll('canvas').forEach(c=>{c.style.visibility=on?'hidden':'';});}catch(_){}
+  if(on){try{if(window.__sdbVideCache)window.__sdbVideCache();}catch(_){}}
+}
 function gameAudio(on){if(AC){if(on)AC.resume();else AC.suspend();}if(!on)['opopi','rire','sere','dernier'].forEach(k=>{const a=SND[k];if(a&&!a.paused)a.pause();});}
 function koEnd(){if(vidOn)return;window.__sdbVid=true;const src=F.p2?VIDKO2:VIDKO1;if(vidEl._src!==src){vidEl._src=src;vidEl.src=src;}   // en peignoir ou énervée
-  vidOn=true;sadStop();fightMusicStop();opopi(false);gameAudio(false);   // toutes les musiques se coupent : on n'entend que le son de la vidéomashEl.style.display='none';document.body.classList.add('nobtn');
+  vidOn=true;sadStop();fightMusicStop();opopi(false);gameAudio(false);   /* toutes les musiques se coupent : on n'entend que le son de la vidéo */
+  mashEl.style.display='none';document.body.classList.add('nobtn');
+  sdbPauseJeu(true);   /* pendant la vidéo, le jeu ne dessine plus rien : le téléphone ne s'occupe que de la vidéo */
   vidEl.style.display='block';vidEl.currentTime=0;vidEl.muted=false;vidEl.volume=1;const p=vidEl.play();if(p)p.catch(()=>{vidEl.muted=true;vidEl.play().catch(()=>vidEnd());});}
-function vidEnd(){vidOn=false;window.__sdbVid=false;vidEl.pause();vidEl.style.display='none';document.body.classList.remove('nobtn');gameAudio(true);showKO();}
+function vidEnd(){vidOn=false;window.__sdbVid=false;sdbPauseJeu(false);vidEl.pause();vidEl.style.display='none';document.body.classList.remove('nobtn');gameAudio(true);showKO();}
 vidEl.addEventListener('ended',e=>{
   const d=vidEl.duration;
   // fin anormale venue du téléphone (pas le bouton ⏩, qui annonce lui-même la fin) : on ne part pas à l'hôpital, la vidéo continue
@@ -1692,6 +1698,7 @@ function hud(){
 /* ================= boucle ================= */
 let last=0,T=0;
 function frame(now){
+  if(vidOn){last=now;requestAnimationFrame(frame);return;}   /* vidéo de K.O. : plus aucun dessin ni calcul du jeu derrière */
   const dt=Math.min(.05,(now-last)/1000||0);last=now;T+=dt;
   keyAxes();
   windUpdate(T,dt);lightEvents(T,dt);
@@ -1749,6 +1756,7 @@ function sdbKO(){if(sdbFini)return;sdbFini=true;setTimeout(()=>{try{parent.postM
 (function(){
   const C=ctx,o=C.drawImage;const RE=/^(\s*(brightness|sepia|saturate|hue-rotate|blur)\(\s*-?[\d.]+(deg|px)?\s*\)\s*)+$/;
   const ids=new WeakMap();let nid=0;const cache=new Map();let px=0;const BUDGET=24e6;
+  window.__sdbVideCache=()=>{cache.forEach(c=>{c.width=c.height=0;});cache.clear();px=0;};
   const idOf=im=>{let i=ids.get(im);if(!i){i=++nid;ids.set(im,i);}return i;};
   C.drawImage=function(im){
     const f=this.filter;
