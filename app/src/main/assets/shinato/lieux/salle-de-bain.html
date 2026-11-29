@@ -517,7 +517,7 @@ function updDrawShots(dt){
 }
 
 /* ================= sons (petits sons synthétisés) ================= */
-let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+let AC=null;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended'&&!window.__sdbVid)AC.resume();return AC;}   /* pendant la vidéo de K.O., le son du jeu reste éteint */
 function noise(d,f,vol,type){const a=ac();if(!a)return;const n=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=n.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/c.length,3);
   const s=a.createBufferSource();s.buffer=n;const fl=a.createBiquadFilter();fl.type=type||'lowpass';fl.frequency.value=f;const g=a.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(a.destination);s.start();}
 function shotSnd(){noise(.25,2200,.7);noise(.08,6000,.25,'highpass');}
@@ -674,7 +674,7 @@ function ambFront(dt){
   vg.addColorStop(0,'rgba(20,10,5,0)');vg.addColorStop(1,'rgba(20,10,5,.32)');ctx.fillStyle=vg;ctx.fillRect(0,0,CW,CH);ctx.restore();
 }
 // la musique démarre au premier toucher (le téléphone l'exige)
-function firstTouch(){if(FM.on)return;ac();fightMusic(FM.want||'calme');   // musique douce de la salle de bain ; 'combat' pendant les combats
+function firstTouch(){if(FM.on||vidOn)return;ac();fightMusic(FM.want||'calme');   // musique douce de la salle de bain ; 'combat' pendant les combats
  const t=document.getElementById('tap');if(t)t.style.display='none';}
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 R.x=150;R.y=670;R.dir=1;   // Rudy apparaît tout à gauche, regarde vers la droite
@@ -834,9 +834,9 @@ function eDraw(){
 /* ----- sons ----- */
 const SND={};['opopi','rire','sere','dernier'].forEach(k=>{try{SND[k]=new Audio(AUD[k]);}catch(e){}});
 if(SND.opopi)SND.opopi.loop=true;
-function playA(k,vol){const a=SND[k];if(!a)return;try{a.currentTime=0;a.volume=vol||1;a.play().catch(()=>{});}catch(e){}}
-function opopi(on){const a=SND.opopi;if(!a)return;if(on&&a.paused){a.currentTime=0;a.volume=.9;a.play().catch(()=>{});}else if(!on&&!a.paused)a.pause();}
-function playSere(){let go=false;const sere=()=>{if(go)return;go=true;playA('sere');};const d=SND.dernier;
+function playA(k,vol){const a=SND[k];if(!a||vidOn)return;try{a.currentTime=0;a.volume=vol||1;a.play().catch(()=>{});}catch(e){}}
+function opopi(on){const a=SND.opopi;if(!a)return;if(on&&a.paused&&!vidOn){a.currentTime=0;a.volume=.9;a.play().catch(()=>{});}else if(!on&&!a.paused)a.pause();}
+function playSere(){let go=false;const sere=()=>{if(go||vidOn)return;go=true;playA('sere');};const d=SND.dernier;
   if(d){d.currentTime=0;d.onended=sere;d.play().catch(sere);}else sere();setTimeout(()=>{if(!go)sere();},2600);
   SND.sere&&(SND.sere.onended=()=>setTimeout(()=>playA('rire'),150));}
 function hitSnd(big){noise(big?.22:.12,big?900:1600,big?.7:.45);}
@@ -1083,11 +1083,23 @@ const vidEl=document.createElement('video');vidEl.setAttribute('playsinline','')
 vidEl.style.cssText='position:fixed;inset:0;width:100vw;height:100dvh;object-fit:contain;background:#000;z-index:9;display:none';document.body.appendChild(vidEl);
 let vidOn=false;
 function gameAudio(on){if(AC){if(on)AC.resume();else AC.suspend();}if(!on)['opopi','rire','sere','dernier'].forEach(k=>{const a=SND[k];if(a&&!a.paused)a.pause();});}
-function koEnd(){const src=F.p2?VIDKO2:VIDKO1;if(vidEl._src!==src){vidEl._src=src;vidEl.src=src;}   // en peignoir ou énervée
+function koEnd(){if(vidOn)return;window.__sdbVid=true;const src=F.p2?VIDKO2:VIDKO1;if(vidEl._src!==src){vidEl._src=src;vidEl.src=src;}   // en peignoir ou énervée
   vidOn=true;sadStop();fightMusicStop();opopi(false);gameAudio(false);   // toutes les musiques se coupent : on n'entend que le son de la vidéomashEl.style.display='none';document.body.classList.add('nobtn');
   vidEl.style.display='block';vidEl.currentTime=0;vidEl.muted=false;vidEl.volume=1;const p=vidEl.play();if(p)p.catch(()=>{vidEl.muted=true;vidEl.play().catch(()=>vidEnd());});}
-function vidEnd(){vidOn=false;vidEl.pause();vidEl.style.display='none';document.body.classList.remove('nobtn');gameAudio(true);showKO();}
-vidEl.addEventListener('ended',vidEnd);vidEl.addEventListener('pointerdown',e=>e.stopPropagation());
+function vidEnd(){vidOn=false;window.__sdbVid=false;vidEl.pause();vidEl.style.display='none';document.body.classList.remove('nobtn');gameAudio(true);showKO();}
+vidEl.addEventListener('ended',e=>{
+  const d=vidEl.duration;
+  // fin anormale venue du téléphone (pas le bouton ⏩, qui annonce lui-même la fin) : on ne part pas à l'hôpital, la vidéo continue
+  if(e.isTrusted&&vidOn&&isFinite(d)&&d>0&&vidEl.currentTime<d-1.5){const q=vidEl.play();if(q&&q.catch)q.catch(()=>{});return;}
+  vidEnd();});
+/* la vidéo de K.O. va jusqu'au bout : si le téléphone la met en pause (un autre son, la mémoire…), on la relance là où elle en était */
+setInterval(()=>{
+  if(vidOn){try{if(AC&&AC.state==='running')AC.suspend();}catch(_){}try{['opopi','rire','sere','dernier'].forEach(k=>{const x=SND[k];if(x&&!x.paused)x.pause();});}catch(_){}}
+  if(!vidOn||vidEl.ended)return;
+  const d=vidEl.duration;if(isFinite(d)&&d>0&&vidEl.currentTime>=d-0.3)return;
+  if(vidEl.paused){const q=vidEl.play();if(q&&q.catch)q.catch(()=>{vidEl.muted=true;vidEl.play().catch(()=>{});});}
+},200);
+vidEl.addEventListener('pointerdown',e=>e.stopPropagation());
 function resetFight(){
   msgEl.style.display='none';againEl.style.display='none';opopi(false);hold=null;ecine=null;esc=0;mashEl.style.display='none';document.body.classList.remove('riding');
   game.slow=1;gushT=0;sadStop();fightMusic('combat');
