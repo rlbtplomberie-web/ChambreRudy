@@ -1,1 +1,1 @@
-maj-374 : salle de bain — la vidéo de K.O. ne se fige plus (le jeu s'arrête pendant la vidéo) puis l'hôpital de Vaviel
+maj-375 : salle de bain — vidéos de K.O. chargées en entier en mémoire (comme ton fichier d'origine) puis l'hôpital de Vaviel

@@ -1079,7 +1079,12 @@ const againEl=document.createElement('div');againEl.id='again';againEl.textConte
 function showKO(){msgEl.className='ko';msgEl.textContent='K.O.';msgEl.style.display='block';sdbKO();}   /* Shinato : pas de REJOUER, direction l'hôpital de Vaviel */
 againEl.addEventListener('pointerdown',e=>{e.stopPropagation();resetFight();});
 /* ----- vidéo quand elle tue Rudy pendant le premier combat (en peignoir) : on ne peut pas la passer, les sons du jeu sont coupés ----- */
-const vidEl=document.createElement('video');vidEl.setAttribute('playsinline','');vidEl.preload='auto';vidEl.src=VIDKO1;vidEl._src=VIDKO1;
+const vidEl=document.createElement('video');vidEl.setAttribute('playsinline','');vidEl.preload='auto';vidEl._src='';
+/* les 2 vidéos de K.O. sont chargées EN ENTIER dans la mémoire dès l'arrivée dans le jeu (comme dans ton fichier d'origine où elles étaient
+   à l'intérieur du jeu) : le téléphone ne va plus les lire morceau par morceau dans l'appli pendant qu'elles passent, ce qui les figeait */
+const VIDMEM={};
+function vidMem(u){if(!VIDMEM[u])VIDMEM[u]=fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>URL.createObjectURL(new Blob([b],{type:'video/mp4'}))).catch(()=>u);return VIDMEM[u];}
+vidMem(VIDKO1);vidMem(VIDKO2);
 vidEl.style.cssText='position:fixed;inset:0;width:100vw;height:100dvh;object-fit:contain;background:#000;z-index:9;display:none';document.body.appendChild(vidEl);
 let vidOn=false;
 function sdbPauseJeu(on){
@@ -1087,11 +1092,14 @@ function sdbPauseJeu(on){
   if(on){try{if(window.__sdbVideCache)window.__sdbVideCache();}catch(_){}}
 }
 function gameAudio(on){if(AC){if(on)AC.resume();else AC.suspend();}if(!on)['opopi','rire','sere','dernier'].forEach(k=>{const a=SND[k];if(a&&!a.paused)a.pause();});}
-function koEnd(){if(vidOn)return;window.__sdbVid=true;const src=F.p2?VIDKO2:VIDKO1;if(vidEl._src!==src){vidEl._src=src;vidEl.src=src;}   // en peignoir ou énervée
+function koEnd(){if(vidOn)return;window.__sdbVid=true;const src=F.p2?VIDKO2:VIDKO1;   // en peignoir ou énervée
   vidOn=true;sadStop();fightMusicStop();opopi(false);gameAudio(false);   /* toutes les musiques se coupent : on n'entend que le son de la vidéo */
   mashEl.style.display='none';document.body.classList.add('nobtn');
   sdbPauseJeu(true);   /* pendant la vidéo, le jeu ne dessine plus rien : le téléphone ne s'occupe que de la vidéo */
-  vidEl.style.display='block';vidEl.currentTime=0;vidEl.muted=false;vidEl.volume=1;const p=vidEl.play();if(p)p.catch(()=>{vidEl.muted=true;vidEl.play().catch(()=>vidEnd());});}
+  vidEl.style.display='block';
+  vidMem(src).then(url=>{if(!vidOn)return;
+    if(vidEl._src!==url){vidEl._src=url;vidEl.src=url;}else vidEl.currentTime=0;
+    vidEl.muted=false;vidEl.volume=1;const p=vidEl.play();if(p)p.catch(()=>{vidEl.muted=true;vidEl.play().catch(()=>vidEnd());});});}
 function vidEnd(){vidOn=false;window.__sdbVid=false;sdbPauseJeu(false);vidEl.pause();vidEl.style.display='none';document.body.classList.remove('nobtn');gameAudio(true);showKO();}
 vidEl.addEventListener('ended',e=>{
   const d=vidEl.duration;
