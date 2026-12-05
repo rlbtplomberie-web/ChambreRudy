@@ -618,6 +618,38 @@ addEventListener('message',e=>{
   if(e.data.type==='sentier:ko'){ sentierFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }
 });
 
+/* ---------- la grande porte en bois du manoir : flèche jaune vers le haut + ENTRÉE → la classe de nuit ---------- */
+const PORTE5_X=1451;                                  // le milieu de la grande porte en bois sur le décor
+const flS5=document.createElement('div');flS5.id='flecheClasse';
+flS5.style.cssText='position:absolute;z-index:31;display:none;pointer-events:none;width:12vmin;height:15vmin;transform:translate(-50%,-100%);filter:drop-shadow(0 0 1.2vmin rgba(255,225,40,1)) drop-shadow(0 0 3vmin rgba(255,200,0,.8))';
+flS5.innerHTML='<svg viewBox="0 0 100 120" width="100%" height="100%" style="animation:flSdb .7s ease-in-out infinite alternate"><path d="M50 4 L94 52 L66 52 L66 116 L34 116 L34 52 L6 52 Z" fill="#ffe400" stroke="#fff7b0" stroke-width="5" stroke-linejoin="round"/></svg>';
+pano.appendChild(flS5);
+const btnS5=document.createElement('div');btnS5.className='btn';btnS5.textContent='ENTRÉE';btnS5.style.display='none';
+document.getElementById('actions').insertBefore(btnS5,document.getElementById('actions').firstChild);
+(function surveilleClasse(){
+  requestAnimationFrame(surveilleClasse);
+  const devant=!dedans&&!menu&&Math.abs(x-PORTE5_X)<40;
+  flS5.style.display=devant?'block':'none';btnS5.style.display=devant?'block':'none';
+  if(devant){flS5.style.left=(x/PW*100)+'%';flS5.style.top=((y-hRudy()*1.12)/PH*100)+'%';}
+})();
+let classeJeu=null;
+function classeFerme(){sdbNoir.style.display='none';if(classeJeu){classeJeu.style.display='none';classeJeu.style.opacity='0';classeJeu.src='about:blank';}}
+appui(btnS5,()=>{
+  if(dedans) return;
+  if(!classeJeu){classeJeu=document.createElement('iframe');classeJeu.id='classeJeu';classeJeu.setAttribute('allow','autoplay; fullscreen');
+    classeJeu.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:85;background:#000;display:none;opacity:0;transition:opacity .35s';document.body.appendChild(classeJeu);}
+  dedans=true; dir=dirY=0; flS5.style.display=btnS5.style.display='none';
+  bgm.pause();                                        // la classe a sa propre musique
+  sdbNoir.style.display='block';                      // écran noir tant que le jeu n'est pas prêt
+  classeJeu.style.opacity='0';classeJeu.style.display='block';classeJeu.src='/assets/shinato/lieux/classe-de-nuit.html';
+  const t0=Date.now();(function suit(){if(!classeJeu||classeJeu.style.display!=='block')return;let w=null;try{w=classeJeu.contentWindow;}catch(e){}
+    if(Date.now()-t0>30000||(w&&w.__pretShinato)){classeJeu.style.opacity='1';setTimeout(()=>{sdbNoir.style.display='none';try{classeJeu.focus();}catch(e){}},400);return;}setTimeout(suit,100);})();
+});
+addEventListener('message',e=>{
+  if(!e.data) return;
+  if(e.data.type==='classe:ko'){ classeFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }
+});
+
 /* ---------- les habitants du village : la femme en noir au café, la fumeuse, la lectrice, l'homme qui boit, la vieille femme qui se promène ---------- */
 (function(){
   const ANC={"noire": [[242, 716, 0.43], [240, 716, 0.421], [243, 717, 0.434], [240, 715, 0.423], [260, 712, 0.456], [242, 715, 0.432]], "fumeuse": [[234, 710, 0.376], [230, 711, 0.348], [227, 712, 0.357], [252, 711, 0.397], [227, 714, 0.363], [265, 713, 0.451]], "lectrice": [[353, 724, 0.544], [343, 718, 0.542], [347, 720, 0.543], [347, 710, 0.542], [343, 714, 0.541], [337, 718, 0.547]], "vieille": [[392, 685, 0.487], [252, 689, 0.431], [396, 684, 0.513], [197, 688, 0.505], [381, 684, 0.455], [324, 689, 0.338]], "buveur": [[339, 511, 0.5], [336, 517, 0.499], [338, 526, 0.503], [337, 514, 0.499], [335, 512, 0.499], [349, 509, 0.516]]};                         // pour chaque image : largeur, hauteur, point d'appui (pieds ou tête)
@@ -650,6 +682,8 @@ addEventListener('message',e=>{
     d.box={x0:d.x-ax*w,y0:d.y-h,w,h};
   }
   D.forEach(d=>{d.el.src=IMGS[d.n][0];place(d);});
+  window.habitant=n=>{const d=D.find(q=>q.n===n);return {x:()=>d.x,haut:()=>d.box.y0};};
+  {const vv=D.find(d=>d.n==='vieille');window.vieille={x:()=>vv.x,haut:()=>vv.box.y0,tourne:xr=>{vv.dir=xr>vv.x?1:-1;place(vv);}};}
   let der=performance.now();
   (function tour(now){
     requestAnimationFrame(tour);
@@ -697,7 +731,9 @@ function parlerVideo(BUV_X,SRC,apres,phrase){
   document.body.appendChild(v);
   let enCours=false;
   ['pointerdown','touchstart','click'].forEach(ev=>v.addEventListener(ev,e=>e.stopPropagation()));
-  (function surveille(){requestAnimationFrame(surveille);const ok=!dedans&&!menu&&!enCours&&Math.abs(x-BUV_X)<75;btn.style.display=ok?'block':'none';})();
+  (function surveille(){requestAnimationFrame(surveille);let ok=!dedans&&!menu&&!enCours&&Math.abs(x-(typeof BUV_X==='function'?BUV_X():BUV_X))<75;
+    if(ok&&typeof BUV_X==='function')ok=![...document.querySelectorAll('#actions .btn')].some(o=>o!==btn&&o.style.display==='block'&&(o.textContent==='PARLER'||o.textContent==='ENTRÉE'));   /* elle se promène : si elle passe devant une porte ou quelqu'un d'autre, un seul bouton à la fois */
+    btn.style.display=ok?'block':'none';})();
   function fin(){if(!enCours)return;enCours=false;v.pause();v.style.display='none';
     if(apres){apres();return;}      // la suite après la vidéo (la lectrice : hôpital)
     dedans=false;tPrec=0;joueVillage();}
@@ -714,8 +750,26 @@ function parlerVideo(BUV_X,SRC,apres,phrase){
     if(dedans||enCours)return;
     enCours=true;dedans=true;dir=dirY=0;btn.style.display='none';
     if(!phrase){lance();return;}
+    const bx=typeof BUV_X==='function'?BUV_X():BUV_X;
+    sens=(bx>=x)?1:-1;
+    if(Array.isArray(phrase)){             // une discussion : chaque bulle au-dessus de celui qui parle, l'une après l'autre (toucher la bulle pour passer)
+      if(typeof BUV_X==='function'&&window.vieille)window.vieille.tourne(x);   // elle s'arrête et se tourne vers Rudy
+      let i=-1,b=null,tm=null;
+      const suivante=()=>{clearTimeout(tm);if(b)b.remove();i++;if(i>=phrase.length){lance();return;}
+        const L=phrase[i];b=document.createElement('div');b.className='bulleManga';b.textContent=L.txt;
+        const hautR=y-hRudy()*1.1,hautE=L.haut?L.haut():hautR,haut=Math.min(hautR,hautE)-8;   // au-dessus des deux têtes : la bulle ne cache personne
+        b.style.left=((L.qui==='rudy'?x:bx)/PW*100)+'%';b.style.top=(haut/PH*100)+'%';
+        b.style.maxWidth='52vmin';b.style.width='max-content';b.style.whiteSpace='normal';
+        pano.appendChild(b);const ici=b;
+        {b.style.animation='none';const r=b.getBoundingClientRect(),pr=pano.getBoundingClientRect(),m=8;let dx=0;   /* mesurée sans l'effet d'apparition (sinon elle paraît plus petite) */   // la bulle reste entière dans l'écran
+          if(r.left<m)dx=m-r.left;else if(r.right>innerWidth-m)dx=innerWidth-m-r.right;
+          if(dx&&pr.width)b.style.left=(parseFloat(b.style.left)+dx/pr.width*100)+'%';
+          const r2=b.getBoundingClientRect();if(r2.top<m&&pr.height)b.style.top=(parseFloat(b.style.top)+(m-r2.top)/pr.height*100)+'%';b.style.animation='';}
+        setTimeout(()=>{ici.addEventListener('pointerdown',e=>{e.stopPropagation();if(b===ici)suivante();});},600);
+        tm=setTimeout(suivante,Math.max(2600,L.txt.length*75));};
+      suivante();return;
+    }
     // Rudy parle d'abord : bulle manga au-dessus de sa tête (elle ne cache pas les personnages), puis la vidéo
-    sens=(BUV_X>=x)?1:-1;
     const b=document.createElement('div');b.className='bulleManga';b.textContent=phrase;
     b.style.left=(x/PW*100)+'%';b.style.top=((y-hRudy()*1.18)/PH*100)+'%';pano.appendChild(b);
     let fini=false;const suite=()=>{if(fini)return;fini=true;b.remove();lance();};
@@ -723,6 +777,22 @@ function parlerVideo(BUV_X,SRC,apres,phrase){
     setTimeout(suite,3200);
   });
 }
+parlerVideo(()=>window.vieille.x(),'/assets/shinato/m/village_vieille_parler.mp4',()=>{   // la vieille femme qui se promène : discussion, sa vidéo, puis devant l'hôpital de Vaviel
+  dedans=true;dir=dirY=0;bgm.pause();
+  try{parent.postMessage({type:'hopital:fin'},'*');}catch(e){}
+},[
+  {qui:'elle',haut:()=>window.vieille.haut(),txt:"Tiens, tiens… Ne serais-tu pas Rudy, par hasard ?"},
+  {qui:'rudy',txt:"Oui, c'est bien moi. Je voulais vous poser une question…"},
+  {qui:'elle',haut:()=>window.vieille.haut(),txt:"Attends ! Je ne veux pas que tu me poses de questions avant de m'embrasser."},
+  {qui:'rudy',txt:"Quoi ?!"}
+]);
+parlerVideo(1898,'/assets/shinato/m/village_fumeuse_parler.mp4',()=>{             // la fumeuse : discussion, sa vidéo, puis devant l'hôpital de Vaviel
+  dedans=true;dir=dirY=0;bgm.pause();
+  try{parent.postMessage({type:'hopital:fin'},'*');}catch(e){}
+},[
+  {qui:'elle',haut:()=>window.habitant('fumeuse').haut(),txt:"Je savais que tu viendrais me parler, Rudy."},
+  {qui:'rudy',txt:"C'est pas vrai !"}
+]);
 parlerVideo(300,'/assets/shinato/m/village_cafe_parler.mp4',()=>{                   // la femme en noir du café : après sa vidéo, devant l'hôpital de Vaviel
   dedans=true;dir=dirY=0;bgm.pause();
   try{parent.postMessage({type:'hopital:fin'},'*');}catch(e){}
