@@ -161,6 +161,7 @@ const SCENES={
       if(p.x>1288&&p.x<1352)return abandonneeOuverte()?{label:'Entrée',arrow:'up',abandonnee:true}:{label:'🔒 Fermée',arrow:'up',fermee:true};   // la petite porte sous l'enseigne BAR : la chambre abandonnée          // la porte sous l'escalier (après « RÊVES EN CENDRES ») : l'appartement de nuit     // la porte entre le tabac et « LA LOI DU PLUS FORT » : la chambre rouge
       if(p.x>2865&&p.x<3035)return{label:'Entrer',arrow:'up',go:'rencontre'};        // salle de rencontre
       if(p.x>2665&&p.x<2810)return{label:'Entrer',arrow:'up',impasse:true};          // le passage sous le pont : l'impasse
+      if(p.x>1790&&p.x<1890)return{label:'Garage',arrow:'up',casse:true};            // le passage sous le pont « MÊME COMBAT DEMAIN » : la casse
       if(p.x>1950&&p.x<2060)return{label:'Entrée',arrow:'up',tente:true};            // la porte sous la lampe, avant « TROP TARD » : la tente de la voyante
       if(p.x>3750&&p.x<3880)return{label:'Entrée',arrow:'up',commissariat:true};      // la porte du commissariat
       if(p.x>4015&&p.x<4155)return{label:'Entrer',arrow:'up',go:'hall'};             // portail de la prison
@@ -306,6 +307,21 @@ addEventListener('message',e=>{if(!e.data||e.data.type!=='tente:sortie'||!gameFr
   tenteGarde++;closeGame();musiqueShinato(true);setTimeout(()=>{document.getElementById('quit').style.display='';scene=SCENES.rue;P.x=2005;P.y=ROAD_TOP+3;P.dir4='b';P.speed=0;jstop();snap=true;try{window.focus()}catch(_){}},330)});
 // K.O. (sa vidéo est passée) : directement devant l'hôpital de Vaviel
 addEventListener('message',e=>{if(!e.data||e.data.type!=='tente:ko')return;tenteGarde++;musiqueShinato(true);try{window.parent.postMessage({type:'hopital:fin'},'*')}catch(_){}});
+// ---------- la casse (passage sous le pont « MÊME COMBAT DEMAIN ») : la musique de Shinato est coupée, le jeu a la sienne ----------
+let casseGarde=0;
+function veilleCasse(g){if(g!==casseGarde||!gameFrame||(gameFrame.getAttribute('src')||'').indexOf('la-casse')<0)return;musiqueShinato(false);setTimeout(()=>veilleCasse(g),500);}
+function ouvreCasse(){busy=true;P.speed=0;jx=jy=0;fade.style.opacity=1;musiqueShinato(false);setTimeout(()=>{
+  gameUrl=null;gameFrame=document.createElement('iframe');gameFrame.src='lieux/la-casse.html';gameFrame.allow='fullscreen; autoplay';
+  apparaitQuandPret(gameFrame);
+  document.getElementById('quit').style.display='none';                       // pas de « Quitter » : on sort tout à gauche, avec SORTIR (après avoir gagné et résisté)
+  gameBox.appendChild(gameFrame);gameBox.classList.add('show');fade.style.opacity=0;veilleCasse(++casseGarde);setTimeout(()=>gameFrame&&gameFrame.focus(),300)},320)}
+// SORTIR : retour devant le passage par où on est entré
+addEventListener('message',e=>{if(!e.data||e.data.type!=='casse:sortie'||!gameFrame)return;
+  casseGarde++;closeGame();musiqueShinato(true);setTimeout(()=>{document.getElementById('quit').style.display='';scene=SCENES.rue;P.x=1840;P.y=ROAD_TOP+3;P.face=1;P.speed=0;jstop();snap=true;try{window.focus()}catch(_){}},330)});
+// elle est battue et Rudy a résisté : +4000 €
+addEventListener('message',e=>{if(!e.data||e.data.type!=='casse:gagne')return;try{(window.top.argentGain||window.parent.argentGain)(4000)}catch(_){}});
+// perdu (K.O. ou SUCCOMBER, la vidéo est passée) : -2000 €, directement devant l'hôpital de Vaviel
+addEventListener('message',e=>{if(!e.data||e.data.type!=='casse:ko')return;casseGarde++;try{(window.top.argentGain||window.parent.argentGain)(-2000)}catch(_){}musiqueShinato(true);try{window.parent.postMessage({type:'hopital:fin'},'*')}catch(_){}});
 // ---------- le commissariat (porte du commissariat, dans la rue) : la musique de Shinato est coupée, le jeu a la sienne ----------
 let commGarde=0;
 function veilleComm(g){if(g!==commGarde||!gameFrame||(gameFrame.getAttribute('src')||'').indexOf('commissariat-prison')<0)return;musiqueShinato(false);setTimeout(()=>veilleComm(g),500);}
@@ -394,7 +410,7 @@ addEventListener('message',e=>{if(e.data&&e.data.type==='brasdefer:sortie'){clos
  if(e.data&&e.data.type==='premierVerre:partir'){P.x=640;P.y=600;P.dir4='h';snap=true;closeGame();if(premierOuvert)musiqueVille(true);setTimeout(()=>{quit.textContent=QUIT_TXT},700)}});
 quit.addEventListener('click',()=>{if(evasionEnCours)return;if(premierOuvert)musiqueVille(true);if(scene===SCENES.rencontre){P.x=640;P.y=600;P.dir4='h';snap=true}setTimeout(()=>{quit.textContent=QUIT_TXT},700)});
 
-function doAction(){if(busy||!zoneNow)return;if(zoneNow.relais){ouvreRelais();return}if(zoneNow.rouge){ouvreRouge();return}if(zoneNow.appart){ouvreAppart();return}if(zoneNow.abandonnee){ouvreAbandonnee();return}if(zoneNow.potions){ouvrePotions();return}if(zoneNow.commissariat){ouvreCommissariat();return}if(zoneNow.tente){ouvreTente();return}if(zoneNow.fermee){porteFermee();return}if(zoneNow.impasse){ouvreImpasse();return}if(zoneNow.carlos){parlerCarlos();return}if(zoneNow.policier){parlerPolicier();return}if(zoneNow.gerant){parlerPolicier('/assets/shinato/m/arcade_gerant.mp4');return}if(zoneNow.danseuse){parlerDanseuse();return}if(zoneNow.evasion){evasion();return}if(zoneNow.talk){parler();return}if(zoneNow.play){openGame(zoneNow.play);return}busy=true;fade.style.opacity=1;
+function doAction(){if(busy||!zoneNow)return;if(zoneNow.relais){ouvreRelais();return}if(zoneNow.rouge){ouvreRouge();return}if(zoneNow.appart){ouvreAppart();return}if(zoneNow.abandonnee){ouvreAbandonnee();return}if(zoneNow.potions){ouvrePotions();return}if(zoneNow.commissariat){ouvreCommissariat();return}if(zoneNow.tente){ouvreTente();return}if(zoneNow.casse){ouvreCasse();return}if(zoneNow.fermee){porteFermee();return}if(zoneNow.impasse){ouvreImpasse();return}if(zoneNow.carlos){parlerCarlos();return}if(zoneNow.policier){parlerPolicier();return}if(zoneNow.gerant){parlerPolicier('/assets/shinato/m/arcade_gerant.mp4');return}if(zoneNow.danseuse){parlerDanseuse();return}if(zoneNow.evasion){evasion();return}if(zoneNow.talk){parler();return}if(zoneNow.play){openGame(zoneNow.play);return}busy=true;fade.style.opacity=1;
   const z=zoneNow;setTimeout(()=>{if(z.go!=='rue'){scene=SCENES[z.go];P.x=836;P.y=872;P.face=1;P.dir4='h'}else{scene=SCENES.rue;P.x=z.door;P.y=ROAD_TOP+3;P.face=1}
     P.speed=0;snap=true;fade.style.opacity=0;setTimeout(()=>busy=false,300)},320)}
 act.addEventListener('click',doAction);
