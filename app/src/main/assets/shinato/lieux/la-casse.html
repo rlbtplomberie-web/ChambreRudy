@@ -33,7 +33,7 @@ canvas{display:block;width:100%;height:100%}
 #endtxt{font:900 44px Impact,'Arial Black',sans-serif;color:#ffe36a;text-shadow:0 0 12px #ff5a1a,0 3px 3px #000;margin-bottom:22px;text-align:center}
 #rejouer{font:900 24px Impact,'Arial Black',sans-serif;color:#fff;background:linear-gradient(#ff5a1a,#a01800);border:3px solid #fff;border-radius:14px;padding:12px 34px;cursor:pointer;touch-action:none}
 </style></head><body>
-<div id="stage"><canvas id="c"></canvas><div id="joy"><div id="knob"></div></div><div id="esc"><b>ÉCHAPPE-TOI ! TAPE POING / PIED</b><div id="escb"><div id="escf"></div></div></div><div id="endbox"><div id="endtxt"></div><div id="rejouer">REJOUER</div></div><video id="introv" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;display:none"></video><video id="midv" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;display:none"></video><video id="deathv" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;display:none"></video><video id="succv" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;display:none"></video><div id="choix"><div id="bSucc">SUCCOMBER</div><div id="bRes">RÉSISTER</div></div><div id="tap">TOUCHE L'ÉCRAN</div></div>
+<div id="stage"><canvas id="c"></canvas><div id="joy"><div id="knob"></div></div><div id="esc"><b>ÉCHAPPE-TOI ! TAPE POING / PIED</b><div id="escb"><div id="escf"></div></div></div><div id="endbox"><div id="endtxt"></div><div id="rejouer">REJOUER</div></div><video id="introv" playsinline preload="none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;display:none"></video><video id="midv" playsinline preload="none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;display:none"></video><video id="deathv" playsinline preload="none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;display:none"></video><video id="succv" playsinline preload="none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;display:none"></video><div id="choix"><div id="bSucc">SUCCOMBER</div><div id="bRes">RÉSISTER</div></div><div id="tap">TOUCHE L'ÉCRAN</div></div>
 <script>
 /* ===== Shinato (ville délabrée) =====
    - les vidéos sont chargées EN ENTIER dans la mémoire dès l'arrivée (sinon l'appli les lit morceau par morceau et elles se figent)
@@ -53,6 +53,7 @@ function casCoupeSon() {
   try { if (typeof AU !== 'undefined' && AU.ctx && AU.ctx.state === 'running') AU.ctx.suspend(); } catch (e) {}
   document.querySelectorAll('audio').forEach(a => { try { if (!a.paused) a.pause(); } catch (e) {} });
 }
+function casSrc(v){const u={introv:IV.url,midv:MV.url,deathv:DV.url,succv:SV.url}[v.id];if(u&&v.getAttribute('src')!==u)v.src=u;}
 let casKoParti = false;
 function casseKO() { if (casKoParti) return; casKoParti = true; setTimeout(() => { try { parent.postMessage({type: 'casse:ko'}, '*'); } catch (e) {} }, 700); }
 </script>
@@ -724,13 +725,13 @@ function fightTick(){const C=AU.ctx;
 // ---- vidéo de l'utilisateur : juste après qu'elle s'est mouillé les cheveux, avant la discussion ----
 const IVID="/assets/shinato/m/casse_intro.mp4";const IV={url:null,busy:false};
 function prepIntroVid(){if(IV.url||IV.busy)return;IV.busy=true;
-  fetch(IVID).then(r=>r.blob()).then(b=>{IV.url=URL.createObjectURL(b);const v=document.getElementById('introv');v.src=IV.url;v.load();}).catch(()=>{IV.busy=false;});}
+  fetch(IVID).then(r=>r.blob()).then(b=>{IV.url=URL.createObjectURL(b);/* Shinato : la vidéo reste en mémoire, elle n'est donnée au lecteur qu'au moment de la lire */}).catch(()=>{IV.busy=false;});}
 function playIntroVid(after){
   const v=document.getElementById('introv');let done=false;
   const fin=()=>{if(done)return;done=true;v.onended=null;v.pause();v.style.display='none';
     if(AU.ctx&&AU.master)AU.master.gain.setTargetAtTime(AU.mg0,AU.ctx.currentTime,0.15);after();};
   const go=()=>{if(AU.ctx&&AU.master){AU.mg0=AU.master.gain.value;AU.master.gain.setTargetAtTime(0,AU.ctx.currentTime,0.05);}
-    v.style.display='block';v.currentTime=0;v.muted=false;v.onended=fin;
+    casSrc(v);v.style.display='block';try{v.currentTime=0}catch(e){}v.muted=false;v.onended=fin;
     const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(fin);});};
   if(IV.url)go();else{prepIntroVid();let n=0;const w=setInterval(()=>{if(IV.url||++n>60){clearInterval(w);if(IV.url)go();else fin();}},100);}
 }
@@ -740,7 +741,8 @@ addEventListener('pointerdown',()=>prepIntroVid(),true);
   vs.forEach(v=>v.addEventListener('ended',e=>{const d=v.duration;if(e.isTrusted&&v.style.display==='block'&&isFinite(d)&&d>0&&v.currentTime<d-1.5){e.stopImmediatePropagation();const q=v.play();if(q&&q.catch)q.catch(()=>{});}},true));
   let avant=false;
   setInterval(()=>{const v=vs.find(v=>v.style.display==='block');const on=!!v;
-    if(on!==avant){avant=on;window.__casVid=on;cv.style.visibility=on?'hidden':'';if(!on){try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();}catch(e){}}}
+    if(on!==avant){avant=on;window.__casVid=on;cv.style.visibility=on?'hidden':'';if(!on){try{if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume();}catch(e){}
+      vs.forEach(x=>{if(x.style.display!=='block'&&x.getAttribute('src')){try{x.pause();x.removeAttribute('src');x.load();}catch(e){}}});}}   /* vidéo finie : le lecteur est libéré (il ne pèse plus sur le jeu) */
     if(!on)return;casCoupeSon();if(v.ended)return;const d=v.duration;if(isFinite(d)&&d>0&&v.currentTime>=d-0.3)return;
     if(v.paused&&v.src){const q=v.play();if(q&&q.catch)q.catch(()=>{v.muted=true;v.play().catch(()=>{});});}},100);})();
 
@@ -769,10 +771,17 @@ function drawActor(A,t){
   if(A.flash>0){ctx.filter='brightness(1.8)';}
   if(A.alpha!=null&&A.alpha<1)ctx.globalAlpha=Math.max(0,A.alpha);
   if(A.dbl){ctx.globalAlpha=Math.max(0,(A.alpha==null?1:A.alpha)*(0.88+0.07*Math.sin(t*5+A.x)));}   // double fait de fumée
-  if(A===RUDY&&R.power&&FT.on)ctx.filter='drop-shadow(0 0 '+(5+3*Math.sin(t*12))+'px rgba(255,215,40,0.95))';
+  const lueur=A===RUDY&&R.power&&FT.on&&A.flash<=0;   /* Shinato : la lueur dorée est préparée une fois puis réutilisée (le filtre à chaque image fait ramer le téléphone) */
   const bre=(A===FEM||A.dbl)&&BRE[isW?'w_'+key.slice(1):key.replace(/^X/,'')];
-  if(bre&&breastWarp(A,img,bre,k*p))ctx.drawImage(OCV,0,0,img.naturalWidth,img.naturalHeight,-m.ax*k*p,y,w,h);else ctx.drawImage(img,-m.ax*k*p,y,w,h);ctx.restore();
+  if(bre&&breastWarp(A,img,bre,k*p))ctx.drawImage(OCV,0,0,img.naturalWidth,img.naturalHeight,-m.ax*k*p,y,w,h);else if(lueur)drawLueur(img,key,-m.ax*k*p,y,w,h,t);else ctx.drawImage(img,-m.ax*k*p,y,w,h);ctx.restore();
 }
+const LUEUR=new Map();
+function drawLueur(img,key,x,y,w,h,t){const tr=ctx.getTransform(),s=Math.hypot(tr.a,tr.b)||1,pw=w*s,ph=h*s;
+  const lv=Math.max(2,Math.min(8,Math.round((5+3*Math.sin(t*12))/2)*2)),id=key+'|'+Math.round(pw/4)+'|'+lv;let o=LUEUR.get(id);
+  const rp=lv,pad=Math.ceil(rp*3)+2;
+  if(!o){if(LUEUR.size>160)LUEUR.clear();o=document.createElement('canvas');o.width=Math.ceil(pw)+2*pad;o.height=Math.ceil(ph)+2*pad;const g=o.getContext('2d');
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.filter='drop-shadow(0 0 '+rp.toFixed(1)+'px rgba(255,215,40,0.95))';g.drawImage(img,pad,pad,Math.ceil(pw),Math.ceil(ph));LUEUR.set(id,o);}
+  ctx.drawImage(o,x-pad/s,y-pad/s,w+(o.width-pw)/s,h+(o.height-ph)/s);}
 function sprRect(key,x,y,flip){const m=FM[key];const k=m.k*pz(y);const w=m.w*k,h=m.h*k;return{key,img:IMG[XK(key)],x:flip?x-(m.w-m.ax)*k:x-m.ax*k,y:y-m.ay*k,w,h,flip};}
 function drawRect(r){if(!r.img)return;
   if(r.key&&BRE[r.key]&&r.img.naturalWidth){const H0=HOLD||{},A=H0.brA||(H0.brA={x:0,y:0,face:-1});A.x=r.x;A.y=r.y;A.face=r.flip?1:-1;
@@ -1383,7 +1392,7 @@ document.getElementById('rejouer').addEventListener('pointerdown',e=>{e.stopProp
 // ---- vidéo de l'utilisateur à 30 % de vie (une seule fois par combat), puis 300 PV chacun ----
 const MVID="/assets/shinato/m/casse_milieu.mp4";const MV={url:null,busy:false};
 function prepMidVid(){if(MV.url||MV.busy)return;MV.busy=true;
-  fetch(MVID).then(r=>r.blob()).then(b=>{MV.url=URL.createObjectURL(b);const v=document.getElementById('midv');v.src=MV.url;v.load();}).catch(()=>{MV.busy=false;});}
+  fetch(MVID).then(r=>r.blob()).then(b=>{MV.url=URL.createObjectURL(b);/* Shinato : la vidéo reste en mémoire, elle n'est donnée au lecteur qu'au moment de la lire */}).catch(()=>{MV.busy=false;});}
 function startMid(){
   FT.midDone=true;FT.paused=true;const fid=FT.id;FT.fog=0;P.fume=null;CIG.length=0;
   if(HOLD){const h=HOLD;HOLD=null;
@@ -1400,7 +1409,7 @@ function startMid(){
     MAXHP=300;R.hp=P.hp=300;R.inv=1.2;R.bStreak=P.bStreak=0;P.pending=null;P.plan=null;P.think=0.8;R.combo=0;R.queued=null;
     faceEach();rIdle();pIdle();FT.paused=false;showPad(true);joy.style.display='block';FT.banner={t:0,txt:'COMBAT !'};SFX.gong();};
   const go=()=>{if(AU.ctx&&AU.master){AU.mg1=AU.master.gain.value;AU.master.gain.setTargetAtTime(0,AU.ctx.currentTime,0.05);}
-    v.style.display='block';v.currentTime=0;v.muted=false;v.onended=fin;
+    casSrc(v);v.style.display='block';try{v.currentTime=0}catch(e){}v.muted=false;v.onended=fin;
     const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(fin);});};
   if(MV.url)go();else{prepMidVid();let n=0;const w=setInterval(()=>{if(MV.url||++n>60){clearInterval(w);if(MV.url)go();else fin();}},100);}
 }
@@ -1426,14 +1435,14 @@ function drawOpenDoor(h){const a=h.door;if(a<=0)return;const src=IMG.clean;
 // ---- vidéo de l'utilisateur quand Rudy est K.O. (puis écran de fin) ----
 const DVID="/assets/shinato/m/casse_ko.mp4";const DV={url:null,busy:false};
 function prepDeathVid(){if(DV.url||DV.busy)return;DV.busy=true;
-  fetch(DVID).then(r=>r.blob()).then(b=>{DV.url=URL.createObjectURL(b);const v=document.getElementById('deathv');v.src=DV.url;v.load();}).catch(()=>{DV.busy=false;});}
+  fetch(DVID).then(r=>r.blob()).then(b=>{DV.url=URL.createObjectURL(b);/* Shinato : la vidéo reste en mémoire, elle n'est donnée au lecteur qu'au moment de la lire */}).catch(()=>{DV.busy=false;});}
 function playDeath(fid){
   const v=document.getElementById('deathv');let done=false;
   showPad(false);joy.style.display='none';document.getElementById('esc').style.display='none';stopHoldSounds();
   const fin=()=>{if(done)return;done=true;v.onended=null;v.pause();v.style.display='none';
     if(AU.ctx&&AU.master)AU.master.gain.setTargetAtTime(AU.mg2,AU.ctx.currentTime,0.15);if(FT.id===fid)endFight(false);};
   const go=()=>{if(FT.id!==fid)return;if(AU.ctx&&AU.master){AU.mg2=AU.master.gain.value;AU.master.gain.setTargetAtTime(0,AU.ctx.currentTime,0.05);}
-    v.style.display='block';v.currentTime=0;v.muted=false;v.onended=fin;
+    casSrc(v);v.style.display='block';try{v.currentTime=0}catch(e){}v.muted=false;v.onended=fin;
     const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(fin);});};
   if(DV.url)go();else{prepDeathVid();let n=0;const w=setInterval(()=>{if(DV.url||++n>80){clearInterval(w);if(DV.url)go();else fin();}},100);}
 }
@@ -1641,7 +1650,7 @@ function drawDrinkBottle(){const D=P.drink;if(!D||!FEM.vis)return;const f=DRINK_
 const VLINES=[{who:'F',t:"Attends, ne pars pas..."},{who:'R',t:"J'ai enfin gagné. Tu étais super forte."},{who:'F',t:"Je peux te rendre l'homme le plus heureux du monde. Embrasse-moi."}];
 const VD={on:false,i:-1,after:null,lines:null};
 const SVID="/assets/shinato/m/casse_succomber.mp4";const SV={url:null,busy:false};
-function prepSuccVid(){if(SV.url||SV.busy)return;SV.busy=true;fetch(SVID).then(r=>r.blob()).then(b=>{SV.url=URL.createObjectURL(b);const v=document.getElementById('succv');v.src=SV.url;v.load();}).catch(()=>{SV.busy=false;});}
+function prepSuccVid(){if(SV.url||SV.busy)return;SV.busy=true;fetch(SVID).then(r=>r.blob()).then(b=>{SV.url=URL.createObjectURL(b);/* Shinato : la vidéo reste en mémoire, elle n'est donnée au lecteur qu'au moment de la lire */}).catch(()=>{SV.busy=false;});}
 addEventListener('pointerdown',()=>prepSuccVid(),true);
 function vSay(L){BUB.on=true;BUB.who=L.who;BUB.txt=L.t;BUB.shown=0;BUB.t=0;SFX.pop&&SFX.pop();
   if(L.who==='R'){faceEach();play(RUDY,XS('r_garde',[2,3,4,3]),0.3,true);}}
@@ -1660,7 +1669,7 @@ function choose(c){document.getElementById('choix').style.display='none';buzz(30
     const v=document.getElementById('succv'),fid=FT.id;let done=false;
     const fin=()=>{if(done)return;done=true;v.onended=null;v.pause();v.style.display='none';if(AU.ctx&&AU.master)AU.master.gain.setTargetAtTime(AU.mg3,AU.ctx.currentTime,0.15);if(FT.id===fid)endFight(false);};
     const go=()=>{if(AU.ctx&&AU.master){AU.mg3=AU.master.gain.value;AU.master.gain.setTargetAtTime(0,AU.ctx.currentTime,0.05);}
-      v.style.display='block';v.currentTime=0;v.muted=false;v.onended=fin;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(fin);});};
+      casSrc(v);v.style.display='block';try{v.currentTime=0}catch(e){}v.muted=false;v.onended=fin;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{v.muted=true;v.play().catch(fin);});};
     if(SV.url)go();else{prepSuccVid();let n=0;const w=setInterval(()=>{if(SV.url||++n>80){clearInterval(w);if(SV.url)go();else fin();}},100);}}
 }
 document.getElementById('bSucc').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();choose('succ');});
@@ -1738,7 +1747,7 @@ function triDraw(c,img,s,d){ // dessine le triangle source s -> destination d (t
   const mx=(u0+u1+u2)/3,my=(v0+v1+v2)/3,ex=p=>[p[0]+(p[0]-mx)*0.04,p[1]+(p[1]-my)*0.04];
   const q0=ex([u0,v0]),q1=ex([u1,v1]),q2=ex([u2,v2]);
   c.save();c.beginPath();c.moveTo(q0[0],q0[1]);c.lineTo(q1[0],q1[1]);c.lineTo(q2[0],q2[1]);c.closePath();c.clip();
-  c.setTransform(a,b,cc,dd,e,ff);c.drawImage(img,0,0);c.restore();}
+  c.setTransform(a,b,cc,dd,e,ff);{const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,lx=Math.min(x0,x1,x2),hx=Math.max(x0,x1,x2),ly=Math.min(y0,y1,y2),hy=Math.max(y0,y1,y2),pd=Math.max(hx-lx,hy-ly)*0.06+3;const sx=Math.max(0,Math.floor(lx-pd)),sy=Math.max(0,Math.floor(ly-pd)),sw=Math.min(iw,Math.ceil(hx+pd))-sx,sh=Math.min(ih,Math.ceil(hy+pd))-sy;if(sw>0&&sh>0)c.drawImage(img,sx,sy,sw,sh,sx,sy,sw,sh);}c.restore();}
 function breastWarp(A,img,bre,sc){
   const iw=img.naturalWidth,ih=img.naturalHeight;if(!iw)return false;
   if(OCV.width<iw)OCV.width=iw;if(OCV.height<ih)OCV.height=ih;
@@ -1789,7 +1798,7 @@ function frame(now){
   if(window.__casVid){last=now;return;}   /* vidéo : le jeu ne calcule et ne dessine plus rien */
   const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(!ready){if(loaded<names.length)return;ready=true;makeStars();makeFall();camX=maxCam()*0.0;
-    if(DANS_SHINATO){prepIntroVid();prepMidVid();prepDeathVid();prepSuccVid();requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__pretShinato=true;}));}}
+    if(DANS_SHINATO){[prepIntroVid,prepMidVid,prepDeathVid,prepSuccVid].forEach((f,i)=>setTimeout(f,800+i*1600));   /* l'une après l'autre, sans gêner le jeu */requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__pretShinato=true;}));}}
   if(GAME.on){}else if(camHold>0)camHold-=dt;else if(!drag){camX+=camDir*dt*18;if(camX>=maxCam()){camX=maxCam();camDir=-1;camHold=3;}if(camX<=0){camX=0;camDir=1;camHold=3;}}
   if(!GAME.on)camX=Math.max(0,Math.min(maxCam(),camX));
   updLights(dt);updGust(dt);updMec(dt);updGame(dt);if(!GAME.on)camX=Math.max(0,Math.min(maxCam(),camX));

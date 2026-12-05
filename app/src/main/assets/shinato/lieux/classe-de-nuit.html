@@ -559,8 +559,19 @@ function frame(now){
   drawShards();drawShock();drawHold();drawProj();
   drawBubble(ctx);
   drawBanner();
+  clsSortieFleche();
   requestAnimationFrame(frame);
 }
+// ---- Shinato : après la victoire, tout à gauche vers la porte : flèche jaune brillante vers la gauche + SORTIR → devant la grande porte du manoir ----
+const clsSortie=document.createElement('div');clsSortie.textContent='SORTIR';
+clsSortie.style.cssText="position:fixed;left:50%;bottom:7%;transform:translateX(-50%);z-index:8;display:none;padding:10px 34px;border-radius:999px;background:linear-gradient(#ffe46a,#f2b600);color:#1a1200;font:900 22px Impact,'Arial Black',sans-serif;letter-spacing:2px;border:3px solid #fff7c2;box-shadow:0 0 18px rgba(255,214,40,.9);touch-action:none;cursor:pointer";
+document.body.appendChild(clsSortie);let clsPartie=false;
+clsSortie.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(clsPartie)return;clsPartie=true;try{parent.postMessage({type:'classe:sortie'},'*');}catch(err){}},true);
+function clsPeutSortir(){return DANS_SHINATO&&FIGHT.on&&FIGHT.free&&!FIGHT.winTalk&&RUDY.x<340;}
+function clsSortieFleche(){const ok=clsPeutSortir();clsSortie.style.display=ok?'block':'none';if(!ok)return;
+  setW(ctx);const k=persp(RUDY.y),x=RUDY.x-20*k,y=RUDY.y-440*k,s=44*k,b=Math.sin(T*7)*6*k;
+  ctx.save();ctx.translate(x-b,y);ctx.shadowColor='rgba(255,215,0,1)';ctx.shadowBlur=24;ctx.fillStyle='#ffe400';ctx.strokeStyle='#fff7b0';ctx.lineWidth=4*k;
+  ctx.beginPath();ctx.moveTo(-s,0);ctx.lineTo(0,-s*0.8);ctx.lineTo(0,-s*0.32);ctx.lineTo(s*1.1,-s*0.32);ctx.lineTo(s*1.1,s*0.32);ctx.lineTo(0,s*0.32);ctx.lineTo(0,s*0.8);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.stroke();ctx.restore();}
 
 
 

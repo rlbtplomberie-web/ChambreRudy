@@ -647,6 +647,7 @@ appui(btnS5,()=>{
 });
 addEventListener('message',e=>{
   if(!e.data) return;
+  if(e.data.type==='classe:sortie'){ classeFerme(); dedans=false; dir=dirY=0; tPrec=0; x=PORTE5_X; y=YMIN+6; sens=1; etat='repos'; f=0; cadrer(true); joueVillage(); return; }   // SORTIR : devant la grande porte du manoir
   if(e.data.type==='classe:ko'){ classeFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }
 });
 
