@@ -446,6 +446,10 @@ window.RUDY=RUDY;
     {nom:'✨ Rouge 2', video:'/assets/shinato/m/barding_reve_rouge2.mp4'},
     {nom:'✨ Faz', video:'/assets/shinato/m/barding_reve_faz.mp4'},
     {nom:'✨ Elisabeth bioshock 2', video:'/assets/shinato/m/barding_reve_elizabeth2.mp4'},
+    {nom:'✨ Marg', video:'/assets/shinato/m/barding_reve_marg.mp4'},
+    {nom:'✨ Pkim', video:'/assets/shinato/m/barding_reve_pkim.mp4'},
+    {nom:'✨ Nadia', video:'/assets/shinato/m/barding_reve_nadia.mp4'},
+    {nom:'✨ Cruelle', video:'/assets/shinato/m/barding_reve_cruelle.mp4'},
     {nom:'💋 Toi', video:'/assets/shinato/m/barding_reve_toi.mp4', sansIntro:true, hopital:true}   // le dernier : elle-même, sans intro, puis l'hôpital
   ];
   const bD=document.getElementById('bDiscuter'), actions=document.getElementById('actions'), bulle=document.getElementById('bulleBar');
@@ -476,8 +480,15 @@ window.RUDY=RUDY;
   fl.style.display='none';
   function montre(){ choix.style.display='flex'; choix.scrollTop=0; actions.style.visibility='hidden'; }
   function rever(R){ fin();
-        if(vieLire()<=VIE_PRISE){ dit("Tu n'as plus assez de vie pour rêver… 😶",2600); return; }
-        vieEcrire(vieLire()-VIE_PRISE); bulle.style.display='none';
+        const mort=vieLire()<=VIE_PRISE;   // le rêve de trop : Rudy n'a plus de vie → après le rêve, devant l'hôpital de Vaviel
+        vieEcrire(Math.max(0,vieLire()-VIE_PRISE)); bulle.style.display='none';
+        const meurt=()=>{ const vb=document.getElementById('videoBar'), vv=document.querySelector('#videoBar video');
+          try{ if(vv) vv.pause(); }catch(e){} if(vb) vb.style.display='none';
+          try{ parent.postMessage({type:'barding:mort'},'*'); }catch(e){} };
+        let mortFaite=false; const meurt1=meurt; const meurtUneFois=()=>{ if(mortFaite) return; mortFaite=true; meurt1(); };
+        if(mort){ const bt=document.querySelector('#videoBar button');   // même si on ferme la vidéo avant la fin, Rudy part à l'hôpital
+          const k=()=>{ bt.removeEventListener('click',k); bt.removeEventListener('touchstart',k); setTimeout(meurtUneFois,60); };
+          bt.addEventListener('click',k); bt.addEventListener('touchstart',k); }
         if(R.hopital){                    // « Toi » : directement sa vidéo, puis Rudy finit à l'hôpital
           window.joueVideoBar&&window.joueVideoBar(R.video);
           const vh=document.querySelector('#videoBar video'), vbh=document.getElementById('videoBar');
@@ -485,14 +496,14 @@ window.RUDY=RUDY;
             try{ parent.postMessage({type:'barding:hopital'},'*'); }catch(e){} };
           vh.addEventListener('ended',va); vh.addEventListener('error',va); return; }
         if(!INTRO||R.sansIntro){ window.joueVideoBar&&window.joueVideoBar(R.video);
-          const v0=document.querySelector('#videoBar video'), fin0=()=>{ v0.removeEventListener('ended',fin0); setTimeout(()=>dit("J'espère que tu as aimé… Reviens me voir si tu veux retenter 😏",4000),250); };
+          const v0=document.querySelector('#videoBar video'), fin0=()=>{ v0.removeEventListener('ended',fin0); if(mort){ meurtUneFois(); return; } setTimeout(()=>dit("J'espère que tu as aimé… Reviens me voir si tu veux retenter 😏",4000),250); };
           v0.addEventListener('ended',fin0); return; }
         // d'abord la vidéo d'entrée dans le rêve, puis la vidéo du rêve choisi
         window.joueVideoBar&&window.joueVideoBar(INTRO);
         const v=document.querySelector('#videoBar video'), vb=document.getElementById('videoBar');
         const ensuite=()=>{ v.removeEventListener('ended',ensuite); setTimeout(()=>{ window.joueVideoBar(R.video); v.addEventListener('ended',apres); },60); };
         // à la fin du rêve, la barmaid dit toujours la même chose
-        const apres=()=>{ v.removeEventListener('ended',apres); setTimeout(()=>dit("J'espère que tu as aimé… Reviens me voir si tu veux retenter 😏",4000),250); };
+        const apres=()=>{ v.removeEventListener('ended',apres); if(mort){ meurtUneFois(); return; } setTimeout(()=>dit("J'espère que tu as aimé… Reviens me voir si tu veux retenter 😏",4000),250); };
         v.addEventListener('ended',ensuite);   }
   const PAR_PAGE=10;
   function page(n){

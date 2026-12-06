@@ -525,6 +525,14 @@ addEventListener('message',e=>{
   });
 })();
 
+/* ---------- mort à force de rêver au Barding : on quitte le bar, puis devant l'hôpital de Vaviel ---------- */
+addEventListener('message',e=>{
+  if(!e.data||e.data.type!=='barding:mort') return;
+  document.querySelectorAll('.lieuR').forEach(fr=>fr.style.display='none');
+  dedans=false; x=1432; sens=1; etat='repos'; f=0; tPrec=0;
+  try{ parent.postMessage({type:'ruenuit:devantHopital'},'*'); }catch(err){}
+});
+
 /* ---------- blessé au Barding (le bocal) : on quitte le bar, puis l'hôpital ---------- */
 addEventListener('message',e=>{
   if(!e.data||e.data.type!=='barding:hopital') return;
