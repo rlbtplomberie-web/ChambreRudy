@@ -775,13 +775,14 @@ function drawActor(A,t){
   const bre=(A===FEM||A.dbl)&&BRE[isW?'w_'+key.slice(1):key.replace(/^X/,'')];
   if(bre&&breastWarp(A,img,bre,k*p))ctx.drawImage(OCV,0,0,img.naturalWidth,img.naturalHeight,-m.ax*k*p,y,w,h);else if(lueur)drawLueur(img,key,-m.ax*k*p,y,w,h,t);else ctx.drawImage(img,-m.ax*k*p,y,w,h);ctx.restore();
 }
-const LUEUR=new Map();
-function drawLueur(img,key,x,y,w,h,t){const tr=ctx.getTransform(),s=Math.hypot(tr.a,tr.b)||1,pw=w*s,ph=h*s;
-  const lv=Math.max(2,Math.min(8,Math.round((5+3*Math.sin(t*12))/2)*2)),id=key+'|'+Math.round(pw/4)+'|'+lv;let o=LUEUR.get(id);
-  const rp=lv,pad=Math.ceil(rp*3)+2;
-  if(!o){if(LUEUR.size>160)LUEUR.clear();o=document.createElement('canvas');o.width=Math.ceil(pw)+2*pad;o.height=Math.ceil(ph)+2*pad;const g=o.getContext('2d');
-    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.filter='drop-shadow(0 0 '+rp.toFixed(1)+'px rgba(255,215,40,0.95))';g.drawImage(img,pad,pad,Math.ceil(pw),Math.ceil(ph));LUEUR.set(id,o);}
-  ctx.drawImage(o,x-pad/s,y-pad/s,w+(o.width-pw)/s,h+(o.height-ph)/s);}
+const LUEUR=new Map();   /* Shinato : la lueur dorée de chaque image n'est préparée qu'UNE fois (taille d'origine, quel que soit le zoom) et on en garde 32 au plus */
+function drawLueur(img,key,x,y,w,h,t){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,pad=26;let o=LUEUR.get(key);
+  if(o){LUEUR.delete(key);LUEUR.set(key,o);}
+  else{o=document.createElement('canvas');o.width=iw+2*pad;o.height=ih+2*pad;const g=o.getContext('2d');
+    g.filter='drop-shadow(0 0 8px rgba(255,215,40,0.95))';g.drawImage(img,pad,pad);g.filter='none';g.globalCompositeOperation='destination-out';g.drawImage(img,pad,pad);
+    LUEUR.set(key,o);if(LUEUR.size>32)LUEUR.delete(LUEUR.keys().next().value);}
+  const sx=w/iw,sy=h/ih,a=ctx.globalAlpha;ctx.globalAlpha=a*(0.62+0.38*(0.5+0.5*Math.sin(t*12)));   // la lueur respire comme avant
+  ctx.drawImage(o,x-pad*sx,y-pad*sy,o.width*sx,o.height*sy);ctx.globalAlpha=a;ctx.drawImage(img,x,y,w,h);}
 function sprRect(key,x,y,flip){const m=FM[key];const k=m.k*pz(y);const w=m.w*k,h=m.h*k;return{key,img:IMG[XK(key)],x:flip?x-(m.w-m.ax)*k:x-m.ax*k,y:y-m.ay*k,w,h,flip};}
 function drawRect(r){if(!r.img)return;
   if(r.key&&BRE[r.key]&&r.img.naturalWidth){const H0=HOLD||{},A=H0.brA||(H0.brA={x:0,y:0,face:-1});A.x=r.x;A.y=r.y;A.face=r.flip?1:-1;
