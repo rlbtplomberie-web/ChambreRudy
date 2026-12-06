@@ -685,6 +685,40 @@ addEventListener('message',e=>{
   if(e.data.type==='festin:ko'){ festinFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{(window.top.argentGain||window.parent.argentGain)(-3000);}catch(err){} try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }   // K.O. : -3000 €, devant l'hôpital de Vaviel
 });
 
+/* ---------- la porte en bois de la maison en pierre (à droite de la fumeuse) : flèche jaune vers le haut + ENTRÉE → le manoir ---------- */
+const PORTE7_X=2040;                                  // le milieu de la porte en bois sur le décor
+const flS7=document.createElement('div');flS7.id='flecheManoir';
+flS7.style.cssText='position:absolute;z-index:31;display:none;pointer-events:none;width:12vmin;height:15vmin;transform:translate(-50%,-100%);filter:drop-shadow(0 0 1.2vmin rgba(255,225,40,1)) drop-shadow(0 0 3vmin rgba(255,200,0,.8))';
+flS7.innerHTML='<svg viewBox="0 0 100 120" width="100%" height="100%" style="animation:flSdb .7s ease-in-out infinite alternate"><path d="M50 4 L94 52 L66 52 L66 116 L34 116 L34 52 L6 52 Z" fill="#ffe400" stroke="#fff7b0" stroke-width="5" stroke-linejoin="round"/></svg>';
+pano.appendChild(flS7);
+const btnS7=document.createElement('div');btnS7.className='btn';btnS7.textContent='ENTRÉE';btnS7.style.display='none';
+document.getElementById('actions').insertBefore(btnS7,document.getElementById('actions').firstChild);
+(function surveilleManoir(){
+  requestAnimationFrame(surveilleManoir);
+  const devant=!dedans&&!menu&&Math.abs(x-PORTE7_X)<40;
+  flS7.style.display=devant?'block':'none';btnS7.style.display=devant?'block':'none';
+  if(devant){flS7.style.left=(x/PW*100)+'%';flS7.style.top=((y-hRudy()*1.12)/PH*100)+'%';}
+})();
+let manoirJeu=null;
+function manoirFerme(){sdbNoir.style.display='none';if(manoirJeu){manoirJeu.style.display='none';manoirJeu.style.opacity='0';manoirJeu.src='about:blank';}}
+appui(btnS7,()=>{
+  if(dedans) return;
+  if(!manoirJeu){manoirJeu=document.createElement('iframe');manoirJeu.id='manoirJeu';manoirJeu.setAttribute('allow','autoplay; fullscreen');
+    manoirJeu.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:85;background:#000;display:none;opacity:0;transition:opacity .35s';document.body.appendChild(manoirJeu);}
+  dedans=true; dir=dirY=0; flS7.style.display=btnS7.style.display='none';
+  bgm.pause();                                        // le manoir a sa propre musique
+  sdbNoir.style.display='block';                      // écran noir tant que le jeu n'est pas prêt
+  manoirJeu.style.opacity='0';manoirJeu.style.display='block';manoirJeu.src='/assets/shinato/lieux/le-manoir.html';
+  const t0=Date.now();(function suit(){if(!manoirJeu||manoirJeu.style.display!=='block')return;let w=null;try{w=manoirJeu.contentWindow;}catch(e){}
+    if(Date.now()-t0>30000||(w&&w.__pretShinato)){manoirJeu.style.opacity='1';setTimeout(()=>{sdbNoir.style.display='none';try{manoirJeu.focus();}catch(e){}},400);return;}setTimeout(suit,100);})();
+});
+addEventListener('message',e=>{
+  if(!e.data) return;
+  if(e.data.type==='manoir:gagne'){ try{(window.top.argentGain||window.parent.argentGain)(7000);}catch(err){} return; }                   // la boss battue : +7000 €
+  if(e.data.type==='manoir:sortie'){ manoirFerme(); dedans=false; dir=dirY=0; tPrec=0; x=PORTE7_X; y=YMIN+6; sens=1; etat='repos'; f=0; cadrer(true); joueVillage(); return; }   // SORTIR : devant la porte en bois
+  if(e.data.type==='manoir:ko'){ manoirFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{(window.top.argentGain||window.parent.argentGain)(-4000);}catch(err){} try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }   // K.O. : -4000 €, devant l'hôpital de Vaviel
+});
+
 /* ---------- les habitants du village : la femme en noir au café, la fumeuse, la lectrice, l'homme qui boit, la vieille femme qui se promène ---------- */
 (function(){
   const ANC={"noire": [[242, 716, 0.43], [240, 716, 0.421], [243, 717, 0.434], [240, 715, 0.423], [260, 712, 0.456], [242, 715, 0.432]], "fumeuse": [[234, 710, 0.376], [230, 711, 0.348], [227, 712, 0.357], [252, 711, 0.397], [227, 714, 0.363], [265, 713, 0.451]], "lectrice": [[353, 724, 0.544], [343, 718, 0.542], [347, 720, 0.543], [347, 710, 0.542], [343, 714, 0.541], [337, 718, 0.547]], "vieille": [[392, 685, 0.487], [252, 689, 0.431], [396, 684, 0.513], [197, 688, 0.505], [381, 684, 0.455], [324, 689, 0.338]], "buveur": [[339, 511, 0.5], [336, 517, 0.499], [338, 526, 0.503], [337, 514, 0.499], [335, 512, 0.499], [349, 509, 0.516]]};                         // pour chaque image : largeur, hauteur, point d'appui (pieds ou tête)
