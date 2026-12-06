@@ -719,6 +719,41 @@ addEventListener('message',e=>{
   if(e.data.type==='manoir:ko'){ manoirFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{(window.top.argentGain||window.parent.argentGain)(-4000);}catch(err){} try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }   // K.O. : -4000 €, devant l'hôpital de Vaviel
 });
 
+/* ---------- tout à droite du village : flèche jaune brillante vers la droite + JARDIN → le jardin de nuit ---------- */
+const JARDIN_X=PW-75;                                 // Rudy s'arrête à PW-45 : tout au bout à droite (après la porte du manoir)
+{const st=document.createElement('style');st.textContent='@keyframes flJdr{from{transform:translateX(0)}to{transform:translateX(2.2vmin)}}';document.head.appendChild(st);}
+const flS8=document.createElement('div');flS8.id='flecheJardin';
+flS8.style.cssText='position:absolute;z-index:31;display:none;pointer-events:none;width:15vmin;height:12vmin;transform:translate(-50%,-100%);filter:drop-shadow(0 0 1.2vmin rgba(255,225,40,1)) drop-shadow(0 0 3vmin rgba(255,200,0,.8))';
+flS8.innerHTML='<svg viewBox="0 0 120 100" width="100%" height="100%" style="animation:flJdr .7s ease-in-out infinite alternate"><path d="M116 50 L68 6 L68 34 L4 34 L4 66 L68 66 L68 94 Z" fill="#ffe400" stroke="#fff7b0" stroke-width="5" stroke-linejoin="round"/></svg>';
+pano.appendChild(flS8);
+const btnS8=document.createElement('div');btnS8.className='btn';btnS8.textContent='JARDIN';btnS8.style.display='none';
+document.getElementById('actions').insertBefore(btnS8,document.getElementById('actions').firstChild);
+(function surveilleJardin(){
+  requestAnimationFrame(surveilleJardin);
+  const devant=!dedans&&!menu&&x>=JARDIN_X;
+  if(devant!==(flS8.style.display==='block')){flS8.style.display=devant?'block':'none';btnS8.style.display=devant?'block':'none';}
+  if(devant){flS8.style.left=(Math.min(x,PW-60)/PW*100)+'%';flS8.style.top=((y-hRudy()*1.12)/PH*100)+'%';}
+})();
+let jardinJeu=null;
+function jardinFerme(){sdbNoir.style.display='none';if(jardinJeu){jardinJeu.style.display='none';jardinJeu.style.opacity='0';jardinJeu.src='about:blank';}}
+appui(btnS8,()=>{
+  if(dedans) return;
+  if(!jardinJeu){jardinJeu=document.createElement('iframe');jardinJeu.id='jardinJeu';jardinJeu.setAttribute('allow','autoplay; fullscreen');
+    jardinJeu.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:85;background:#000;display:none;opacity:0;transition:opacity .35s';document.body.appendChild(jardinJeu);}
+  dedans=true; dir=dirY=0; flS8.style.display=btnS8.style.display='none';
+  bgm.pause();                                        // le jardin a sa propre musique
+  sdbNoir.style.display='block';                      // écran noir tant que le jeu n'est pas prêt
+  jardinJeu.style.opacity='0';jardinJeu.style.display='block';jardinJeu.src='/assets/shinato/lieux/jardin-de-nuit.html';
+  const t0=Date.now();(function suit(){if(!jardinJeu||jardinJeu.style.display!=='block')return;let w=null;try{w=jardinJeu.contentWindow;}catch(e){}
+    if(Date.now()-t0>30000||(w&&w.__pretShinato)){jardinJeu.style.opacity='1';setTimeout(()=>{sdbNoir.style.display='none';try{jardinJeu.focus();}catch(e){}},400);return;}setTimeout(suit,100);})();
+});
+addEventListener('message',e=>{
+  if(!e.data) return;
+  if(e.data.type==='jardin:gagne'){ try{(window.top.argentGain||window.parent.argentGain)(5000);}catch(err){} return; }                   // victoire : +5000 €
+  if(e.data.type==='jardin:sortie'){ jardinFerme(); dedans=false; dir=dirY=0; tPrec=0; x=PW-60; y=YMIN+6; sens=-1; etat='repos'; f=0; cadrer(true); joueVillage(); return; }   // SORTIR : tout à droite du village
+  if(e.data.type==='jardin:ko'){ jardinFerme(); dedans=true; dir=dirY=0; bgm.pause(); try{(window.top.argentGain||window.parent.argentGain)(-3000);}catch(err){} try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(err){} }   // K.O. : -3000 €, devant l'hôpital de Vaviel
+});
+
 /* ---------- les habitants du village : la femme en noir au café, la fumeuse, la lectrice, l'homme qui boit, la vieille femme qui se promène ---------- */
 (function(){
   const ANC={"noire": [[242, 716, 0.43], [240, 716, 0.421], [243, 717, 0.434], [240, 715, 0.423], [260, 712, 0.456], [242, 715, 0.432]], "fumeuse": [[234, 710, 0.376], [230, 711, 0.348], [227, 712, 0.357], [252, 711, 0.397], [227, 714, 0.363], [265, 713, 0.451]], "lectrice": [[353, 724, 0.544], [343, 718, 0.542], [347, 720, 0.543], [347, 710, 0.542], [343, 714, 0.541], [337, 718, 0.547]], "vieille": [[392, 685, 0.487], [252, 689, 0.431], [396, 684, 0.513], [197, 688, 0.505], [381, 684, 0.455], [324, 689, 0.338]], "buveur": [[339, 511, 0.5], [336, 517, 0.499], [338, 526, 0.503], [337, 514, 0.499], [335, 512, 0.499], [349, 509, 0.516]]};                         // pour chaque image : largeur, hauteur, point d'appui (pieds ou tête)
