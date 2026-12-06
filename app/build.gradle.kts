@@ -113,7 +113,9 @@ android {
         // celui qu'Android fabrique lui-meme : on l'ecarte une fois pour toutes.
         ignoreAssetsPatterns += listOf("dexopt")
     }
-    androidResources { noCompress += listOf("png", "jpg", "webp", "bin", "txt", "html", "app", "romfs", "tmd", "bcfnt", "zim", "pgf", "ini", "meta", "json") }
+    // les pages .html ne sont plus rangees « brutes » : compressees, elles prennent bien moins de place
+    // (l'APK ne doit jamais depasser 4 Go, sinon il ne peut pas etre fabrique)
+    androidResources { noCompress += listOf("png", "jpg", "webp", "bin", "txt", "app", "romfs", "tmd", "bcfnt", "zim", "pgf", "ini", "meta", "json") }
 }
 
 // Syntaxe Kotlin 2.x (l'ancienne kotlinOptions/jvmTarget est refusee).
