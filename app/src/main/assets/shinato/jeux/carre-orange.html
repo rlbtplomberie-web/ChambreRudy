@@ -1,5 +1,81 @@
 <!doctype html>
-<html lang="fr"><head><script src="/assets/shinato/coeurs-boss.js"></script><meta charset="utf-8">
+<html lang="fr"><head><script>
+(function(){
+/* ===== Shinato : les vidéos ne se figent plus (le jeu lui-même n'est pas modifié) =====
+   - les vidéos du jeu sont chargées EN ENTIER dans la mémoire pendant que le jeu tourne
+     (avant : l'appli les lisait morceau par morceau pendant qu'elles passaient, et l'image se figeait)
+   - pendant une vidéo plein écran : plus aucun son du jeu, le jeu derrière n'est plus dessiné que 4 fois par seconde
+   - si le téléphone met la vidéo en pause toute seule, elle repart ; le bouton ⏩ marche toujours */
+if(window.__vidShinato)return;window.__vidShinato=1;
+var LISTE=["/assets/shinato/m/co_intro_deesse.mp4", "/assets/shinato/m/co_intro_papillonne.mp4"],AVANCE=true;   /* AVANCE : toutes chargées dès l'arrivée ; sinon chacune juste avant de passer */
+var CACHE={},VID=false,PLEIN=false;
+window.__vidEtat=function(){return{vid:VID,plein:PLEIN,cache:Object.keys(CACHE).length,sons:ACS.map(function(c){return c.state;}).join(',')};};
+function chemin(u){try{return new URL(u,location.href).pathname;}catch(e){return u;}}
+var parti=false,PEND={};
+var ORDRE=[];
+function charge(u){if(!PEND[u])PEND[u]=fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){CACHE[u]=URL.createObjectURL(b);ORDRE.push(u);if(!AVANCE)menage();}).catch(function(){delete PEND[u];});return PEND[u];}
+function menage(){while(ORDRE.length>3){var u=null;for(var i=0;i<ORDRE.length;i++){var b=CACHE[ORDRE[i]],pris=false;document.querySelectorAll('video').forEach(function(v){if(v.getAttribute('src')===b)pris=true;});if(!pris){u=ORDRE[i];ORDRE.splice(i,1);break;}}if(!u)return;try{URL.revokeObjectURL(CACHE[u]);}catch(e){}delete CACHE[u];delete PEND[u];}}
+function precharge(){if(parti||!AVANCE)return;parti=true;var l=LISTE.slice();
+  (function un(){var u=l.shift();if(!u)return;charge(u).then(un);})();}
+document.addEventListener('DOMContentLoaded',function(){setTimeout(precharge,300);});addEventListener('load',function(){setTimeout(precharge,300);});
+setTimeout(precharge,8000);
+/* les sons du jeu */
+var ACS=[],AC0=window.AudioContext||window.webkitAudioContext,RES=null;
+if(AC0){RES=AC0.prototype.resume;
+  var ACX=function(){var c=new (Function.prototype.bind.apply(AC0,[null].concat([].slice.call(arguments))))();ACS.push(c);return c;};
+  ACX.prototype=AC0.prototype;
+  if(window.AudioContext)window.AudioContext=ACX;if(window.webkitAudioContext)window.webkitAudioContext=ACX;
+  AC0.prototype.resume=function(){if(VID){this.__veut=true;return Promise.resolve();}return RES.apply(this,arguments);};}
+var PL=HTMLMediaElement.prototype.play,PA=HTMLMediaElement.prototype.pause,AUD=new Set(),VEUT=new Set();
+HTMLMediaElement.prototype.play=function(){
+  if(this instanceof HTMLVideoElement){this.__pauseVoulue=false;
+    var s=this.getAttribute('src')||this.src||'';
+    if(s&&s.indexOf('blob:')!==0&&s.indexOf('data:')!==0&&this.currentTime<0.5){var c=chemin(s),b=CACHE[c];
+      if(b){try{this.src=b;}catch(e){}}
+      else if(/^\/assets\/.*\.mp4$/i.test(c)){var v=this,arg=arguments;   /* pas encore en mémoire : on la finit de charger d'abord (4 s au plus), puis elle part */
+        return new Promise(function(ok){var fini=false;var go=function(){if(fini)return;fini=true;if(CACHE[c]&&v.getAttribute('src')===s){try{v.src=CACHE[c];}catch(e){}}ok();};charge(c).then(go);setTimeout(go,4000);})
+          .then(function(){return PL.apply(v,arg);});}}
+    else if(!s){try{var so=this.querySelector('source');if(so){var b2=CACHE[chemin(so.getAttribute('src')||'')];if(b2)this.src=b2;}}catch(e){}}
+    return PL.apply(this,arguments);}
+  if(VID){if(this.loop)VEUT.add(this);return Promise.resolve();}
+  AUD.add(this);return PL.apply(this,arguments);};
+HTMLMediaElement.prototype.pause=function(){this.__pauseVoulue=true;VEUT.delete(this);return PA.apply(this,arguments);};
+/* le jeu derrière la vidéo : dessiné 4 fois par seconde seulement */
+var RAF=window.requestAnimationFrame.bind(window),CAF=window.cancelAnimationFrame.bind(window),NID=1,M=new Map();
+window.requestAnimationFrame=function(cb){var id=NID++,o={r:0,tm:0,att:false};
+  var run=function(t){if(!M.has(id))return;if(PLEIN&&!o.att){o.att=true;o.tm=setTimeout(function(){if(M.has(id))o.r=RAF(run);},250);return;}M.delete(id);cb(t);};
+  o.r=RAF(run);M.set(id,o);return id;};
+window.cancelAnimationFrame=function(id){var o=M.get(id);if(o){CAF(o.r);clearTimeout(o.tm);M.delete(id);}else CAF(id);};
+/* une fin de vidéo trop tôt (le téléphone a décroché) : elle continue */
+addEventListener('ended',function(e){var v=e.target;if(!(v instanceof HTMLVideoElement)||!e.isTrusted)return;var d=v.duration;
+  if(isFinite(d)&&d>0&&v.currentTime<d-1.5&&visible(v)){e.stopImmediatePropagation();var q=PL.call(v);if(q&&q.catch)q.catch(function(){});}},true);
+function visible(v){if(!v.isConnected||!(v.getAttribute('src')||v.src))return false;var r=v.getBoundingClientRect();if(r.width<40||r.height<40)return false;
+  var e=v;while(e&&e.nodeType===1){var cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)return false;e=e.parentElement;}return true;}
+function plein(v){var r=v.getBoundingClientRect(),W=innerWidth,H=innerHeight;return r.width>=W*0.8&&r.height>=H*0.8;}
+var SUSP=[],PAUS=[],CANV=[];
+setInterval(function(){var vs=document.querySelectorAll('video'),v=null;
+  for(var i=0;i<vs.length;i++){var x=vs[i];if(!x.ended&&visible(x)&&(!x.paused||x.__aJoue)){v=x;break;}}
+  for(var j=0;j<vs.length;j++){if(!vs[j].paused)vs[j].__aJoue=true;}
+  var on=!!v;
+  if(on&&!VID){VID=true;SUSP=[];PAUS=[];
+    ACS.forEach(function(c){if(c.state==='running'){SUSP.push(c);try{c.suspend();}catch(e){}}});
+    AUD.forEach(function(a){if(!a.paused){PAUS.push(a);try{PA.call(a);}catch(e){}}});
+    document.querySelectorAll('audio').forEach(function(a){if(!a.paused&&PAUS.indexOf(a)<0){PAUS.push(a);try{PA.call(a);}catch(e){}}});}
+  var pl=on&&plein(v);
+  if(pl!==PLEIN){PLEIN=pl;if(pl){CANV=[];document.querySelectorAll('canvas').forEach(function(c){if(c.style.visibility!=='hidden'){CANV.push(c);c.style.visibility='hidden';}});}
+    else{CANV.forEach(function(c){c.style.visibility='';});CANV=[];}}
+  if(!on&&VID){VID=false;
+    ACS.forEach(function(c){if((SUSP.indexOf(c)>=0||c.__veut)&&c.state!=='running'&&c.state!=='closed'){try{RES.call(c);}catch(e){}}c.__veut=false;});
+    PAUS.forEach(function(a){if(a.loop&&!a.__pauseVoulue){var q=PL.call(a);if(q&&q.catch)q.catch(function(){});}});
+    VEUT.forEach(function(a){if(a.paused){var q=PL.call(a);if(q&&q.catch)q.catch(function(){});}});VEUT.clear();SUSP=[];PAUS=[];
+    for(var k=0;k<vs.length;k++)vs[k].__aJoue=false;}
+  if(!on)return;
+  ACS.forEach(function(c){if(c.state==='running'){try{c.suspend();}catch(e){}}});
+  var d=v.duration;if(v.paused&&!v.__pauseVoulue&&!(isFinite(d)&&d>0&&v.currentTime>=d-0.3)){var q=PL.call(v);if(q&&q.catch)q.catch(function(){v.muted=true;PL.call(v).catch(function(){});});}
+},100);
+})();
+</script>
+<script src="/assets/shinato/coeurs-boss.js"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Carré Orange</title>
 <style>
