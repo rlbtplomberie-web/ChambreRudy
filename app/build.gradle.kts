@@ -2,6 +2,8 @@ import java.io.File
 import java.net.URI
 import java.net.URLConnection
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 plugins {
     id("com.android.application")
@@ -116,6 +118,9 @@ android {
     // les pages .html ne sont plus rangees « brutes » : compressees, elles prennent bien moins de place
     // (l'APK ne doit jamais depasser 4 Go, sinon il ne peut pas etre fabrique)
     androidResources { noCompress += listOf("png", "jpg", "webp", "bin", "txt", "app", "romfs", "tmd", "bcfnt", "zim", "pgf", "ini", "meta", "json") }
+    // L'APK prend ses fichiers dans une copie des assets SANS les videos de
+    // Shinato et des pages (voir « assetsSansVideos » en bas de ce fichier).
+    sourceSets.getByName("main").assets.setSrcDirs(listOf(file("build/assets-sans-videos")))
 }
 
 // Syntaxe Kotlin 2.x (l'ancienne kotlinOptions/jvmTarget est refusee).
@@ -226,3 +231,50 @@ val moteur3dShinato = tasks.register("moteur3dShinato") {
     }
 }
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(moteur3dShinato) }
+
+/*
+ * Les videos de Shinato et des pages (dossiers shinato/ et web/) ne vont plus
+ * dans l'APK : un APK ne peut pas depasser 4,29 Go (c'est un fichier zip) et
+ * le jeu arrivait au bout. Elles restent dans le depot GitHub, et le jeu les
+ * telecharge une seule fois au premier lancement (voir Videos.kt).
+ *
+ * Avant chaque compilation, on prepare build/assets-sans-videos : tous les
+ * assets (relies, pas recopies : aucune place en plus), sauf ces videos, et
+ * la liste « videos.txt » (chemin + taille) que le jeu lit pour savoir quoi
+ * telecharger. Les videos des autres dossiers (consoles de la chambre,
+ * balle...) restent dans l'APK : elles sont lues directement par Android.
+ */
+val assetsSansVideos = tasks.register("assetsSansVideos") {
+    dependsOn(moteur3dShinato)
+    doLast {
+        val source = file("src/main/assets")
+        val cible = file("build/assets-sans-videos")
+        cible.deleteRecursively()
+        cible.mkdirs()
+        val liste = StringBuilder()
+        var nbVideos = 0
+        var octetsVideos = 0L
+        source.walkTopDown().filter { it.isFile }.forEach { f ->
+            val rel = f.relativeTo(source).invariantSeparatorsPath
+            val ext = f.extension.lowercase()
+            val aTelecharger = (ext == "mp4" || ext == "webm") &&
+                (rel.startsWith("shinato/") || rel.startsWith("web/"))
+            if (aTelecharger) {
+                liste.append(rel).append('\t').append(f.length()).append('\n')
+                nbVideos++
+                octetsVideos += f.length()
+            } else {
+                val d = File(cible, rel)
+                d.parentFile.mkdirs()
+                try {
+                    Files.createLink(d.toPath(), f.toPath())
+                } catch (e: Exception) {
+                    Files.copy(f.toPath(), d.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                }
+            }
+        }
+        File(cible, "videos.txt").writeText(liste.toString())
+        logger.lifecycle("Videos a telecharger par le jeu : $nbVideos (${octetsVideos / 1000000} Mo), hors de l'APK")
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(assetsSansVideos) }

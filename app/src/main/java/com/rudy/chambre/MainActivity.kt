@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
          * Servis sous une adresse, ils se chargent normalement.
          */
         val serveur = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", Videos.servir(this))
             .build()
 
         vue = WebView(this).apply {

@@ -35,7 +35,13 @@ class ChambreActivity : ComponentActivity() {
     override fun onCreate(etat: Bundle?) {
         super.onCreate(etat)
         try {
-            demarrer(etat)
+            // Les videos de Shinato et des pages ne sont plus dans l'APK (limite
+            // de 4,29 Go) : s'il en manque, on les recupere d'abord, une seule fois.
+            if (Videos.manquantes(this).isNotEmpty()) {
+                Videos.ecranTelechargement(this) {
+                    try { demarrer(etat) } catch (e: Throwable) { afficherLeSouci(e) }
+                }
+            } else demarrer(etat)
         } catch (e: Throwable) {
             // Plutot que de se fermer sans rien dire, la chambre affiche ce qui
             // a echoue : la ligne exacte est alors lisible a l'ecran.
@@ -1005,7 +1011,7 @@ class ChambreActivity : ComponentActivity() {
     private fun ouvrirAccueil() {
         if (!::racineChambre.isInitialized) { arriverDansLaChambre(); return }
         val serveur = androidx.webkit.WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", androidx.webkit.WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", Videos.servir(this))
             .build()
         val w = android.webkit.WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -1087,7 +1093,7 @@ class ChambreActivity : ComponentActivity() {
         boutonTelephone?.visibility = View.VISIBLE
         boutonLever?.visibility = View.VISIBLE
         val serveur = androidx.webkit.WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", androidx.webkit.WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", Videos.servir(this))
             .build()
         val w = CalqueVisite(this).apply {
             resumeTimers()
@@ -1172,6 +1178,7 @@ class ChambreActivity : ComponentActivity() {
     }
 
     override fun onResume() {
+        if (!::son.isInitialized) { super.onResume(); return }   // les videos se telechargent encore
         majArgent()                              // l'argent peut avoir change dans un jeu ou a Shinato
         // les minuteries des pages web sont communes à toute l'appli : on les relance toujours
         try { (calque ?: teleWeb ?: webChoix)?.resumeTimers() } catch (_: Throwable) { }
@@ -1188,6 +1195,7 @@ class ChambreActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        if (!::son.isInitialized) { super.onPause(); return }
         try { teleWeb?.onPause(); webChoix?.onPause() } catch (_: Throwable) { }
         try { calque?.evaluateJavascript("window.enPause&&window.enPause(true)", null) } catch (_: Throwable) { }
         super.onPause()
@@ -1203,6 +1211,7 @@ class ChambreActivity : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
+        if (!::son.isInitialized) return
         val enAvant = (application as? Chambre)?.enAvantPlan ?: false
         if (!enAvant) son.enPause(true)
     }
@@ -1213,7 +1222,7 @@ class ChambreActivity : ComponentActivity() {
         try { lecteurPret?.release() } catch (_: Throwable) {}
         try { surfaceTele?.release() } catch (_: Throwable) {}
         surfaceTele = null; textureTele = null
-        son.liberer()
+        if (::son.isInitialized) son.liberer()
         super.onDestroy()
     }
 }
@@ -1240,7 +1249,7 @@ class ShinatoActivity : androidx.activity.ComponentActivity() {
         pleinEcran()
 
         val serveur = androidx.webkit.WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", androidx.webkit.WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", Videos.servir(this))
             .build()
 
         web = android.webkit.WebView(this)

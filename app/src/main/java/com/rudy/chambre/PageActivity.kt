@@ -180,7 +180,7 @@ class PageActivity : ComponentActivity() {
         }
 
         val serveur = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", Videos.servir(this))
             // les pages de livres, fabriquees a la demande dans l'espace de l'application
             .addPathHandler("/livres/", WebViewAssetLoader.InternalStoragePathHandler(
                 this, java.io.File(filesDir, "livres")))
