@@ -2159,6 +2159,73 @@ window.addEventListener("message",function(e){
 })();
 </script>
 <style>
+#flecheGentille{position:absolute;z-index:6;pointer-events:none;display:none;width:0;height:0}
+#flecheGentille svg{position:absolute;left:-7vmin;top:-4vmin;width:14vmin;height:17vmin;
+ filter:drop-shadow(0 0 1.2vmin rgba(255,225,40,1)) drop-shadow(0 0 3vmin rgba(255,200,0,.8));
+ animation:saute .7s ease-in-out infinite alternate;will-change:transform}
+#btnGentille{display:none;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55);border-color:rgba(255,226,122,.95)}
+#gentille{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;display:none}
+</style>
+<script>
+/* ---------- devant la porte de la maison (tout au début de la rue, avant le panneau « VIVRE RÊVER JOUER ») :
+   flèche jaune vers le haut + ENTRÉE -> La Femme Gentille. La musique de la rue est coupée, le jeu a la sienne.
+   SORTIR (tout à gauche, seulement une fois l'elfe battue) : retour devant la porte.
+   Victoire : +3000 €. K.O. : -2000 €, puis (après la vidéo) devant l'hôpital de Vaviel. ---------- */
+(function(){
+ var monde=document.getElementById("monde");
+ var fl=document.createElement("div"); fl.id="flecheGentille";
+ fl.innerHTML='<svg viewBox="0 0 100 120"><path d="M50 4 L94 52 L66 52 L66 116 L34 116 L34 52 L6 52 Z" fill="#ffe400" stroke="#fff7b0" stroke-width="5" stroke-linejoin="round"/></svg>';
+ monde.appendChild(fl);
+ var btn=document.createElement("div"); btn.className="btn"; btn.id="btnGentille"; btn.textContent="ENTRÉE";
+ var act=document.getElementById("actions"); act.insertBefore(btn,act.firstChild);
+ var G=400/7078, D=486/7078, POS=463/7078, dedans=false, garde=0;
+ setInterval(function(){
+  if(typeof x==="undefined"||!largeurMonde||dedans||window.PAUSE_RUE){ fl.style.display="none"; btn.style.display="none"; return; }
+  var devant = x>=largeurMonde*G && x<=largeurMonde*D;
+  fl.style.display=devant?"block":"none"; btn.style.display=devant?"block":"none";
+  if(devant){ var hp=hauteurScene*TAILLE; fl.style.left=x+"px"; fl.style.top=(hauteurScene*SOL-hp*1.25)+"px"; }
+ },60);
+ function musique(on){ try{ if(!window.RUDY_AUDIO) return; if(on){ var p=window.RUDY_AUDIO.play(); if(p&&p.catch) p.catch(function(){}); } else window.RUDY_AUDIO.pause(); }catch(e){} }
+ function vide(f){ try{ f.blur(); }catch(e){} f.style.pointerEvents="none"; f.style.display="none"; f.srcdoc=""; }
+ var t0=0;
+ function entre(e){
+  if(e&&e.cancelable) e.preventDefault(); var n=performance.now(); if(n-t0<400) return; t0=n; dir=0;
+  var f=document.getElementById("gentille");
+  if(!f){ f=document.createElement("iframe"); f.id="gentille"; f.setAttribute("allow","autoplay; fullscreen"); document.body.appendChild(f); }
+  window.fermeAutresCadres("gentille");
+  musique(false);
+  f.srcdoc=new TextDecoder("utf-8").decode(LIEU_OCTETS("lieux/la-femme-gentille.html"));
+  f.style.pointerEvents="auto"; f.style.display="block"; dedans=true; window.pauseRue(); fl.style.display="none"; btn.style.display="none";
+  var g=++garde;
+  (function veille(){ if(g!==garde||!dedans) return; try{ if(window.RUDY_AUDIO&&!window.RUDY_AUDIO.paused) window.RUDY_AUDIO.pause(); }catch(err){} window.minuterieLibre(veille,400); })();
+  window.minuterieLibre(function(){ try{ f.focus(); }catch(err){} },300);
+ }
+ btn.addEventListener("pointerdown",entre); btn.addEventListener("touchstart",entre,{passive:false}); btn.addEventListener("click",entre);
+ window.addEventListener("message",function(e){
+  if(!e.data) return;
+  if(e.data.type==="gentille:gagne"){ window.argentGain(3000); return; }
+  if(e.data.type==="gentille:sortie"){
+   var f=document.getElementById("gentille"); if(f) vide(f);
+   garde++; dedans=false; dir=0; window.repriseRue(); musique(true);
+   try{ x=largeurMonde*POS; sens=1; if(typeof cadre==="function") cadre(true); }catch(err){}
+   return;
+  }
+  if(e.data.type==="gentille:ko"){
+   var fk=document.getElementById("gentille"); if(fk) vide(fk);
+   garde++; dedans=false; dir=0;
+   window.argentGain(-2000);
+   musique(true);
+   window.pauseRue(); window.fermeAutresCadres("moto");
+   var mh=document.getElementById("moto");
+   if(!mh){ mh=document.createElement("iframe"); mh.id="moto"; mh.setAttribute("allow","autoplay; fullscreen"); document.body.appendChild(mh); }
+   mh.style.pointerEvents="auto"; mh.style.display="block";
+   window.postMessage({type:"hopital:fin"},"*");
+  }
+ });
+ window.FERMETURES.gentille=function(f){ vide(f); garde++; dedans=false; };
+})();
+</script>
+<style>
 #flecheJeu{position:absolute;z-index:6;pointer-events:none;display:none;width:0;height:0}
 #flecheJeu svg{position:absolute;left:-7vmin;top:-4vmin;width:14vmin;height:17vmin;will-change:transform;
  filter:drop-shadow(0 0 1.2vmin rgba(255,225,40,1)) drop-shadow(0 0 3vmin rgba(255,200,0,.8));animation:saute .7s ease-in-out infinite alternate}
@@ -2223,7 +2290,7 @@ window.addEventListener("message",function(e){
  window.minuterieLibre(function veille(){
   try{
    if(window.PAUSE_RUE){
-    var ouvert=["bar","resto","moto","soccer","telFrame"].some(function(id){ var f=document.getElementById(id); return f&&getComputedStyle(f).display!=="none"; });
+    var ouvert=["bar","resto","moto","soccer","telFrame","gentille"].some(function(id){ var f=document.getElementById(id); return f&&getComputedStyle(f).display!=="none"; });
     if(!ouvert){ window.repriseRue(); relache(); }
    }
   }catch(e){}
