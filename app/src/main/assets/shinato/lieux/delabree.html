@@ -158,6 +158,7 @@ const SCENES={
       if(p.x>3045&&p.x<3105)return{label:'Cave',arrow:'up',folle:true};             // la porte sous la lampe, entre la salle de rencontre et le Désir : la cave (La Folle du Fouet)
       if(p.x>3290&&p.x<3385)return{label:'Entrer',arrow:'up',relais:true};          // bar Le Relais
       if(p.x>548&&p.x<630)return{label:'Aller chez Lola',arrow:'up',rouge:true};
+      if(p.x<122)return{label:'Entrée',arrow:'up',doudous:true};                       // la porte « PAS DE RÊVES ICI », tout au début de la rue : L'Amoureuse des Doudous
       if(p.x>1385&&p.x<1475)return{label:'Entrée',arrow:'up',appart:true};
       if(p.x>1288&&p.x<1352)return abandonneeOuverte()?{label:'Entrée',arrow:'up',abandonnee:true}:{label:'🔒 Fermée',arrow:'up',fermee:true};   // la petite porte sous l'enseigne BAR : la chambre abandonnée          // la porte sous l'escalier (après « RÊVES EN CENDRES ») : l'appartement de nuit     // la porte entre le tabac et « LA LOI DU PLUS FORT » : la chambre rouge
       if(p.x>2865&&p.x<3035)return{label:'Entrer',arrow:'up',go:'rencontre'};        // salle de rencontre
@@ -338,6 +339,22 @@ addEventListener('message',e=>{if(!e.data||e.data.type!=='folle:sortie'||!gameFr
 addEventListener('message',e=>{if(!e.data||e.data.type!=='folle:gagne')return;try{(window.top.argentGain||window.parent.argentGain)(5000)}catch(_){}});
 // K.O. (la vidéo est passée) : -2000 € pendant le combat, -4000 € si Rudy a libéré Marc ; directement devant l'hôpital de Vaviel
 addEventListener('message',e=>{if(!e.data||e.data.type!=='folle:ko')return;folleGarde++;try{(window.top.argentGain||window.parent.argentGain)(e.data.libere?-4000:-2000)}catch(_){}musiqueShinato(true);try{window.parent.postMessage({type:'hopital:fin'},'*')}catch(_){}});
+// ---------- la porte « PAS DE RÊVES ICI » (tout au début de la rue) : L'Amoureuse des Doudous ; la musique de Shinato est coupée, le jeu a la sienne ----------
+let doudGarde=0;
+function veilleDoudous(g){if(g!==doudGarde||!gameFrame||(gameFrame.getAttribute('src')||'').indexOf('l-amoureuse-des-doudous')<0)return;musiqueShinato(false);setTimeout(()=>veilleDoudous(g),500);}
+function ouvreDoudous(){busy=true;P.speed=0;jx=jy=0;fade.style.opacity=1;musiqueShinato(false);setTimeout(()=>{
+  gameUrl=null;gameFrame=document.createElement('iframe');gameFrame.src='lieux/l-amoureuse-des-doudous.html';gameFrame.allow='fullscreen; autoplay';
+  apparaitQuandPret(gameFrame);
+  document.getElementById('quit').style.display='none';                       // pas de « Quitter » : on sort tout à gauche, avec SORTIR (jamais pendant le combat)
+  gameBox.appendChild(gameFrame);gameBox.classList.add('show');fade.style.opacity=0;veilleDoudous(++doudGarde);setTimeout(()=>gameFrame&&gameFrame.focus(),300)},320)}
+// SORTIR : retour devant la porte ; si Rudy part pendant les 10 secondes où la femme est à terre : +5000 €
+addEventListener('message',e=>{if(!e.data||e.data.type!=='doudous:sortie'||!gameFrame)return;
+  if(e.data.fuite){try{(window.top.argentGain||window.parent.argentGain)(5000)}catch(_){}}
+  doudGarde++;closeGame();musiqueShinato(true);setTimeout(()=>{document.getElementById('quit').style.display='';scene=SCENES.rue;P.x=80;P.y=ROAD_TOP+3;P.face=1;P.speed=0;jstop();snap=true;try{window.focus()}catch(_){}},330)});
+// la femme transformée en gros doudou est battue : +10000 €
+addEventListener('message',e=>{if(!e.data||e.data.type!=='doudous:gagne')return;try{(window.top.argentGain||window.parent.argentGain)(10000)}catch(_){}});
+// K.O. (quelle que soit l'ennemie, sa vidéo est passée) : -4000 €, directement devant l'hôpital de Vaviel
+addEventListener('message',e=>{if(!e.data||e.data.type!=='doudous:ko')return;doudGarde++;try{(window.top.argentGain||window.parent.argentGain)(-4000)}catch(_){}musiqueShinato(true);try{window.parent.postMessage({type:'hopital:fin'},'*')}catch(_){}});
 // ---------- le commissariat (porte du commissariat, dans la rue) : la musique de Shinato est coupée, le jeu a la sienne ----------
 let commGarde=0;
 function veilleComm(g){if(g!==commGarde||!gameFrame||(gameFrame.getAttribute('src')||'').indexOf('commissariat-prison')<0)return;musiqueShinato(false);setTimeout(()=>veilleComm(g),500);}
@@ -426,7 +443,7 @@ addEventListener('message',e=>{if(e.data&&e.data.type==='brasdefer:sortie'){clos
  if(e.data&&e.data.type==='premierVerre:partir'){P.x=640;P.y=600;P.dir4='h';snap=true;closeGame();if(premierOuvert)musiqueVille(true);setTimeout(()=>{quit.textContent=QUIT_TXT},700)}});
 quit.addEventListener('click',()=>{if(evasionEnCours)return;if(premierOuvert)musiqueVille(true);if(scene===SCENES.rencontre){P.x=640;P.y=600;P.dir4='h';snap=true}setTimeout(()=>{quit.textContent=QUIT_TXT},700)});
 
-function doAction(){if(busy||!zoneNow)return;if(zoneNow.relais){ouvreRelais();return}if(zoneNow.rouge){ouvreRouge();return}if(zoneNow.appart){ouvreAppart();return}if(zoneNow.abandonnee){ouvreAbandonnee();return}if(zoneNow.potions){ouvrePotions();return}if(zoneNow.commissariat){ouvreCommissariat();return}if(zoneNow.tente){ouvreTente();return}if(zoneNow.casse){ouvreCasse();return}if(zoneNow.folle){ouvreFolle();return}if(zoneNow.fermee){porteFermee();return}if(zoneNow.impasse){ouvreImpasse();return}if(zoneNow.carlos){parlerCarlos();return}if(zoneNow.policier){parlerPolicier();return}if(zoneNow.gerant){parlerPolicier('/assets/shinato/m/arcade_gerant.mp4');return}if(zoneNow.danseuse){parlerDanseuse();return}if(zoneNow.evasion){evasion();return}if(zoneNow.talk){parler();return}if(zoneNow.play){openGame(zoneNow.play);return}busy=true;fade.style.opacity=1;
+function doAction(){if(busy||!zoneNow)return;if(zoneNow.doudous){ouvreDoudous();return}if(zoneNow.relais){ouvreRelais();return}if(zoneNow.rouge){ouvreRouge();return}if(zoneNow.appart){ouvreAppart();return}if(zoneNow.abandonnee){ouvreAbandonnee();return}if(zoneNow.potions){ouvrePotions();return}if(zoneNow.commissariat){ouvreCommissariat();return}if(zoneNow.tente){ouvreTente();return}if(zoneNow.casse){ouvreCasse();return}if(zoneNow.folle){ouvreFolle();return}if(zoneNow.fermee){porteFermee();return}if(zoneNow.impasse){ouvreImpasse();return}if(zoneNow.carlos){parlerCarlos();return}if(zoneNow.policier){parlerPolicier();return}if(zoneNow.gerant){parlerPolicier('/assets/shinato/m/arcade_gerant.mp4');return}if(zoneNow.danseuse){parlerDanseuse();return}if(zoneNow.evasion){evasion();return}if(zoneNow.talk){parler();return}if(zoneNow.play){openGame(zoneNow.play);return}busy=true;fade.style.opacity=1;
   const z=zoneNow;setTimeout(()=>{if(z.go!=='rue'){scene=SCENES[z.go];P.x=836;P.y=872;P.face=1;P.dir4='h'}else{scene=SCENES.rue;P.x=z.door;P.y=ROAD_TOP+3;P.face=1}
     P.speed=0;snap=true;fade.style.opacity=0;setTimeout(()=>busy=false,300)},320)}
 act.addEventListener('click',doAction);
