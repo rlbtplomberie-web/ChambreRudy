@@ -91,7 +91,7 @@ const WS=[[253,85,190,1],[348,40,152,1],[223,60,140,1],[518,90,214,1],[700,100,2
 // zones de coulures rouges : [x min, x max, haut, bas]
 const RZ=[[60,215,220,500],[1300,1360,150,500],[1500,1690,332,498],[1790,1885,320,496],[995,1095,250,490],[330,352,300,496],[150,200,300,500]];
 const HW=WW>>1, HH=WALLY>>1, FH=(WH-WALLY)>>1;
-let mW,mR,mFW,mFR,tileW,tileR,tileF,flowC,flowAcc=null,flowAccT=-1,roomReady=false;
+let mW,mR,mFW,mFR,tileW,tileR,tileF,flowC,roomReady=false;
 function mkC(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function roomInit(){
   const img=IMG.map;const t=mkC(HW,WH>>1),tc=t.getContext('2d');tc.drawImage(img,0,0,HW,WH>>1);
@@ -102,11 +102,11 @@ function roomInit(){
   const wf=(r,g,b)=>{const mn=Math.min(r,g,b),mx=Math.max(r,g,b);return mx-mn>60?0:Math.max(0,Math.min(255,(mn-125)*4));};
   const rf=(r,g,b)=>(r>80&&r>g*1.9&&r>b*1.6)?Math.min(255,(r-70)*3):0;
   mW=make(0,HH,wf);mR=make(0,HH,rf);mFW=make(HH,FH,wf);mFR=make(HH,FH,rf);
-  const strip=(col,n,len)=>{const c=mkC(HW,256),g=c.getContext('2d');
-    for(let i=0;i<n;i++){const x=Math.random()*HW,y=Math.random()*256,l=len*(0.5+Math.random()),w=0.6+Math.random()*1.6;
-      for(const yy of [y,y-256]){const gr=g.createLinearGradient(0,yy,0,yy+l);gr.addColorStop(0,'rgba('+col+',0)');gr.addColorStop(0.75,'rgba('+col+',0.9)');gr.addColorStop(1,'rgba('+col+',0)');
+  const strip=(col,n,len)=>{const c=mkC(HW,FP),g=c.getContext('2d');
+    for(let i=0;i<n;i++){const x=Math.random()*HW,y=Math.random()*FP,l=len*(0.5+Math.random()),w=0.6+Math.random()*1.6;
+      for(const yy of [y,y-FP,y-2*FP]){const gr=g.createLinearGradient(0,yy,0,yy+l);gr.addColorStop(0,'rgba('+col+',0)');gr.addColorStop(0.75,'rgba('+col+',0.9)');gr.addColorStop(1,'rgba('+col+',0)');
         g.fillStyle=gr;g.fillRect(x,yy,w,l);}}return c;};
-  tileW=strip('255,255,255',900,26);tileR=strip('255,70,70',700,22);
+  tileW=strip('255,255,255',Math.round(900*FP/256),26);tileR=strip('255,70,70',Math.round(700*FP/256),22);
   tileF=mkC(HW,FH);const g=tileF.getContext('2d');
   for(let i=0;i<160;i++){const x=Math.random()*HW,y=Math.random()*FH,r=8+Math.random()*30;
     const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,0.55)');gr.addColorStop(1,'rgba(255,255,255,0)');
@@ -114,6 +114,7 @@ function roomInit(){
   flowC=mkC(HW,Math.max(HH,FH));
   for(let i=0;i<170;i++)MOTES.push(newMote());
   roomReady=true;
+  setTimeout(prepFond,0);
 }
 const RDROPS=[],RRIP=[],RSPL=[],MOTES=[];
 function newMote(){return{x:Math.random()*WW,y:Math.random()*WH,r:0.5+Math.random()*1.7,vx:(Math.random()-0.5)*6,vy:-2+Math.random()*5,ph:Math.random()*7,a:0.25+Math.random()*0.5};}
@@ -132,37 +133,46 @@ function dripLand(d){RRIP.push({x:d.x,y:Math.max(WALLY+2,d.y),t:0,c:d.c,s:0.7+d.
   for(let i=0;i<5;i++)RSPL.push({x:d.x,y:d.y,vx:(Math.random()-0.5)*70,vy:-40-Math.random()*60,t:0,c:d.c,r:0.8+Math.random()*1});
   if(Math.random()<0.35)SFX.drip&&SFX.drip(d.x);}
 
-// ---- (téléphone) le fond de la crypte + la matière blanche et rouge qui coule, réunis dans UNE image ----
-// le travail est réparti sur 6 images à la suite (1 : les coulures, 2 à 6 : un cinquième du fond chacune) : jamais d'à-coup,
-// et à chaque image on pose le fond d'un seul coup : même rendu, bien moins de travail
-let bgC=null,bgEt=-1,bgBmp=null,bgBusy=false;
-function fondCrypte(t){
-  if(!roomReady||!IMG.map.naturalWidth)return false;
+// ---- (téléphone) le fond de la crypte + la matière blanche et rouge qui coule ----
+// les images du fond animé sont préparées UNE fois au chargement (FK images en boucle) : pendant le jeu on ne fait
+// que poser une image toute prête, exactement comme un fond fixe -> plus aucun travail à chaque image, plus de lag
+const FP=32, FK=8, FHZ=8;
+let bgFr=[],bgPrep=false;
+function prepFond(){
+  if(bgPrep||!roomReady||!IMG.map.naturalWidth)return;bgPrep=true;
   const MW=IMG.map.naturalWidth,MH=IMG.map.naturalHeight;
-  if(!bgC){bgC=mkC(MW,MH);const bc=bgC.getContext('2d');bc.drawImage(IMG.map,0,0);flowAcc=mkC(HW,HH+FH);bgEt=-1;}
-  const bc=bgC.getContext('2d');
-  bgEt=(bgEt+1)%6;
-  if(bgEt===0){
+  const flowAcc=mkC(HW,HH+FH);
+  const une=k=>{const ph=k/FK,c=mkC(MW,MH),bc=c.getContext('2d');bc.drawImage(IMG.map,0,0);
     const g=flowC.getContext('2d'),A2=flowAcc.getContext('2d');A2.globalCompositeOperation='source-over';A2.globalAlpha=1;A2.clearRect(0,0,HW,HH+FH);
-    const pass=(tile,mask,sp,alpha,h)=>{g.globalCompositeOperation='source-over';g.clearRect(0,0,HW,flowC.height);
-      const o=(t*sp)%256;for(let y=o-256;y<h;y+=256)g.drawImage(tile,0,y);
+    const pass=(tile,mask,alpha,h)=>{g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,HW,flowC.height);
+      const o=ph*FP;for(let y=o-FP;y<h;y+=FP)g.drawImage(tile,0,y);
       g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);
       A2.globalCompositeOperation='lighter';A2.globalAlpha=alpha;A2.drawImage(flowC,0,0,HW,h,0,0,HW,h);};
-    pass(tileW,mW,22,0.45,HH);pass(tileR,mR,17,0.55,HH);
+    pass(tileW,mW,0.45,HH);pass(tileR,mR,0.55,HH);
     const fl=(mask,alpha)=>{g.globalCompositeOperation='source-over';g.clearRect(0,0,HW,flowC.height);
-      const ox=(t*9)%HW;g.drawImage(tileF,ox,0);g.drawImage(tileF,ox-HW,0);
+      const ox=6*Math.sin(ph*Math.PI*2);g.drawImage(tileF,ox,0);g.drawImage(tileF,ox-HW,0);g.drawImage(tileF,ox+HW,0);
       g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);
-      A2.globalCompositeOperation='lighter';A2.globalAlpha=alpha*(0.8+0.2*Math.sin(t*0.9));A2.drawImage(flowC,0,0,HW,FH,0,HH,HW,FH);};
+      A2.globalCompositeOperation='lighter';A2.globalAlpha=alpha*(0.8+0.2*Math.sin(ph*Math.PI*2));A2.drawImage(flowC,0,0,HW,FH,0,HH,HW,FH);};
     fl(mFW,0.22);fl(mFR,0.28);
-    A2.globalCompositeOperation='source-over';A2.globalAlpha=1;
-  }else{
-    const s=bgEt-1,x0=Math.floor(MW*s/5/2)*2,x1=s===4?MW:Math.floor(MW*(s+1)/5/2)*2,w=x1-x0;
-    bc.globalCompositeOperation='source-over';bc.globalAlpha=1;bc.drawImage(IMG.map,x0,0,w,MH,x0,0,w,MH);
-    bc.globalCompositeOperation='lighter';bc.drawImage(flowAcc,x0/2,0,w/2,HH+FH,x0,0,w,(HH+FH)*2);
-    bc.globalCompositeOperation='source-over';
-    if(s===4&&window.createImageBitmap&&!bgBusy){bgBusy=true;createImageBitmap(bgC).then(b=>{if(bgBmp&&bgBmp.close)bgBmp.close();bgBmp=b;bgBusy=false;}).catch(()=>{bgBusy=false;});}
-  }
-  return true;
+    A2.globalCompositeOperation='source-over';A2.globalAlpha=1;g.globalCompositeOperation='source-over';
+    bc.globalCompositeOperation='lighter';bc.drawImage(flowAcc,0,0,HW,HH+FH,0,0,MW,(HH+FH)*2);bc.globalCompositeOperation='source-over';
+    return c;};
+  const res=new Array(FK);let k=0,faits=0;
+  const fini=()=>{if(++faits===FK)bgFr=res;};
+  // chaque image toute prête devient une vraie image (comme le fond fixe) : c'est la plus rapide à poser.
+  // l'encodage se fait à côté du jeu (sans le ralentir) ; en attendant, c'est le fond fixe qui est posé
+  const suite=()=>{if(k>=FK)return;const c=une(k),i=k;k++;
+    const garde=()=>{res[i]=c;fini();};
+    try{c.toBlob(bl=>{if(!bl)return garde();const im=new Image();
+      im.onload=()=>{const ok=()=>{res[i]=im;c.width=c.height=1;fini();};if(im.decode)im.decode().then(ok,ok);else ok();};
+      im.onerror=garde;im.src=URL.createObjectURL(bl);},'image/png');}catch(e){garde();}
+    setTimeout(suite,30);};
+  suite();
+}
+function fondCrypte(t){
+  if(!bgPrep)prepFond();
+  if(bgFr.length!==FK)return null;
+  return bgFr[(Math.floor(t*FHZ)%FK+FK)%FK];
 }
 function drawRoom(t,dt){
   if(!roomReady)return;
@@ -1486,7 +1496,7 @@ function frame(now){
   const shk=GAME.shake>0?Math.sin(T*90)*GAME.shake*9:0;
   const Z=SC*CAMZ.z, cy=CAMZ.y;
   ctx.setTransform(Z,0,0,Z,(-camX+shk)*Z,-cy*Z);
-  if(fondCrypte(T))ctx.drawImage(bgBmp||bgC,0,0);else ctx.drawImage(IMG.map,0,0);
+  ctx.drawImage(fondCrypte(T)||IMG.map,0,0);
   drawRoom(T,dt);if(!GAME.on){if(WHIP.on)drawWhip();else drawCroix();}drawGame(T);drawRoomFront(T,dt);drawSortieFleche(T);drawHUD();
 }
 requestAnimationFrame(frame);
