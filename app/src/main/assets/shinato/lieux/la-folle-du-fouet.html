@@ -131,20 +131,18 @@ function spawnRedDrip(){const z=RZ[(Math.random()*RZ.length)|0];
 function dripLand(d){RRIP.push({x:d.x,y:Math.max(WALLY+2,d.y),t:0,c:d.c,s:0.7+d.r*0.25});
   for(let i=0;i<5;i++)RSPL.push({x:d.x,y:d.y,vx:(Math.random()-0.5)*70,vy:-40-Math.random()*60,t:0,c:d.c,r:0.8+Math.random()*1});
   if(Math.random()<0.35)SFX.drip&&SFX.drip(d.x);}
-function drawRoom(t,dt){
-  if(!roomReady)return;
-  // fenêtre : étoiles, lune, nuages
-  ctx.save();ctx.beginPath();ctx.rect(WIN.x0,WIN.y0,WIN.x1-WIN.x0,WIN.y1-WIN.y0);ctx.clip();
-  for(const s of WSTARS){const a=0.25+0.75*Math.max(0,Math.sin(t*2.2+s.p));ctx.fillStyle='rgba(230,240,255,'+a*0.9+')';ctx.fillRect(s.x,s.y,1.4,1.4);}
-  const hp=0.55+0.15*Math.sin(t*1.3);let gr=ctx.createRadialGradient(WIN.mx,WIN.my,WIN.mr*0.9,WIN.mx,WIN.my,WIN.mr*3.2);
-  gr.addColorStop(0,'rgba(210,225,255,'+hp*0.45+')');gr.addColorStop(1,'rgba(160,190,255,0)');ctx.fillStyle=gr;ctx.fillRect(WIN.x0,WIN.y0,WIN.x1-WIN.x0,WIN.y1-WIN.y0);
-  for(const c of CLOUDS){c.x-=c.v*dt;if(c.x<WIN.x0-130){c.x=WIN.x1+10;c.v=3+Math.random()*4;}ctx.globalAlpha=c.a;ctx.drawImage(c.c,c.x,c.y-23);}
-  ctx.restore();ctx.globalAlpha=1;
-  // la matière blanche et rouge qui coule sur tout le mur
-  // (téléphone) les 4 couches de coulures sont réunies dans une seule image, recalculée 30 fois par seconde au plus,
-  // puis posée en une fois sur le mur : même rendu, beaucoup moins de travail à chaque image
-  if(!flowAcc){flowAcc=mkC(HW,HH+FH);flowAccT=-1;}
-  if(flowAccT<0||t-flowAccT>=1/30||t<flowAccT){flowAccT=t;
+
+// ---- (téléphone) le fond de la crypte + la matière blanche et rouge qui coule, réunis dans UNE image ----
+// le travail est réparti sur 6 images à la suite (1 : les coulures, 2 à 6 : un cinquième du fond chacune) : jamais d'à-coup,
+// et à chaque image on pose le fond d'un seul coup : même rendu, bien moins de travail
+let bgC=null,bgEt=-1,bgBmp=null,bgBusy=false;
+function fondCrypte(t){
+  if(!roomReady||!IMG.map.naturalWidth)return false;
+  const MW=IMG.map.naturalWidth,MH=IMG.map.naturalHeight;
+  if(!bgC){bgC=mkC(MW,MH);const bc=bgC.getContext('2d');bc.drawImage(IMG.map,0,0);flowAcc=mkC(HW,HH+FH);bgEt=-1;}
+  const bc=bgC.getContext('2d');
+  bgEt=(bgEt+1)%6;
+  if(bgEt===0){
     const g=flowC.getContext('2d'),A2=flowAcc.getContext('2d');A2.globalCompositeOperation='source-over';A2.globalAlpha=1;A2.clearRect(0,0,HW,HH+FH);
     const pass=(tile,mask,sp,alpha,h)=>{g.globalCompositeOperation='source-over';g.clearRect(0,0,HW,flowC.height);
       const o=(t*sp)%256;for(let y=o-256;y<h;y+=256)g.drawImage(tile,0,y);
@@ -156,9 +154,27 @@ function drawRoom(t,dt){
       g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);
       A2.globalCompositeOperation='lighter';A2.globalAlpha=alpha*(0.8+0.2*Math.sin(t*0.9));A2.drawImage(flowC,0,0,HW,FH,0,HH,HW,FH);};
     fl(mFW,0.22);fl(mFR,0.28);
-    A2.globalCompositeOperation='source-over';A2.globalAlpha=1;}
-  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1;ctx.drawImage(flowAcc,0,0,HW,HH+FH,0,0,WW,(HH+FH)*2);
-  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+    A2.globalCompositeOperation='source-over';A2.globalAlpha=1;
+  }else{
+    const s=bgEt-1,x0=Math.floor(MW*s/5/2)*2,x1=s===4?MW:Math.floor(MW*(s+1)/5/2)*2,w=x1-x0;
+    bc.globalCompositeOperation='source-over';bc.globalAlpha=1;bc.drawImage(IMG.map,x0,0,w,MH,x0,0,w,MH);
+    bc.globalCompositeOperation='lighter';bc.drawImage(flowAcc,x0/2,0,w/2,HH+FH,x0,0,w,(HH+FH)*2);
+    bc.globalCompositeOperation='source-over';
+    if(s===4&&window.createImageBitmap&&!bgBusy){bgBusy=true;createImageBitmap(bgC).then(b=>{if(bgBmp&&bgBmp.close)bgBmp.close();bgBmp=b;bgBusy=false;}).catch(()=>{bgBusy=false;});}
+  }
+  return true;
+}
+function drawRoom(t,dt){
+  if(!roomReady)return;
+  // fenêtre : étoiles, lune, nuages
+  ctx.save();ctx.beginPath();ctx.rect(WIN.x0,WIN.y0,WIN.x1-WIN.x0,WIN.y1-WIN.y0);ctx.clip();
+  for(const s of WSTARS){const a=0.25+0.75*Math.max(0,Math.sin(t*2.2+s.p));ctx.fillStyle='rgba(230,240,255,'+a*0.9+')';ctx.fillRect(s.x,s.y,1.4,1.4);}
+  const hp=0.55+0.15*Math.sin(t*1.3);let gr=ctx.createRadialGradient(WIN.mx,WIN.my,WIN.mr*0.9,WIN.mx,WIN.my,WIN.mr*3.2);
+  gr.addColorStop(0,'rgba(210,225,255,'+hp*0.45+')');gr.addColorStop(1,'rgba(160,190,255,0)');ctx.fillStyle=gr;ctx.fillRect(WIN.x0,WIN.y0,WIN.x1-WIN.x0,WIN.y1-WIN.y0);
+  for(const c of CLOUDS){c.x-=c.v*dt;if(c.x<WIN.x0-130){c.x=WIN.x1+10;c.v=3+Math.random()*4;}ctx.globalAlpha=c.a;ctx.drawImage(c.c,c.x,c.y-23);}
+  ctx.restore();ctx.globalAlpha=1;
+  // la matière blanche et rouge qui coule sur tout le mur
+  // (la matière blanche et rouge qui coule sur le mur est déjà dans le fond : voir fondCrypte)
   // gouttes qui glissent sur le mur ou se détachent et tombent
   nWd-=dt;nRd-=dt;if(nWd<=0){spawnWhiteDrip();nWd=0.16+Math.random()*0.3;}if(nRd<=0){spawnRedDrip();nRd=0.2+Math.random()*0.35;}
   for(let i=RDROPS.length-1;i>=0;i--){const d=RDROPS[i];const col=d.c==='w'?'238,242,250':'150,4,14',hi=d.c==='w'?'255,255,255':'255,120,120';
@@ -1470,7 +1486,7 @@ function frame(now){
   const shk=GAME.shake>0?Math.sin(T*90)*GAME.shake*9:0;
   const Z=SC*CAMZ.z, cy=CAMZ.y;
   ctx.setTransform(Z,0,0,Z,(-camX+shk)*Z,-cy*Z);
-  ctx.drawImage(IMG.map,0,0);
+  if(fondCrypte(T))ctx.drawImage(bgBmp||bgC,0,0);else ctx.drawImage(IMG.map,0,0);
   drawRoom(T,dt);if(!GAME.on){if(WHIP.on)drawWhip();else drawCroix();}drawGame(T);drawRoomFront(T,dt);drawSortieFleche(T);drawHUD();
 }
 requestAnimationFrame(frame);
