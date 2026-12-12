@@ -2263,6 +2263,7 @@ window.addEventListener("message",function(e){
   if(!ici) return; dir=0;
   if(ici.nom==="penalty"){ window.ouvreMenuFoot(); return; }   // terrain FOOT LIFE : menu Tir au but / Shinato Soccer
   if(ici.nom==="paniers"){ window.ouvreMenuBasket(); return; }   // terrain de basket : menu Paniers / Shinato Basket
+  if(ici.nom==="pariboxe"){ window.ouvreMenuBoxe(); return; }   // sous le mur « RUDY » : menu PariBoxe / La salle d'Olivia
   if(window.Chambre&&window.Chambre.jouer){
    parti=true;
    try{ if(window.RUDY_AUDIO) window.RUDY_AUDIO.pause(); }catch(e){}   // le jeu a sa propre musique
@@ -2290,7 +2291,7 @@ window.addEventListener("message",function(e){
  window.minuterieLibre(function veille(){
   try{
    if(window.PAUSE_RUE){
-    var ouvert=["bar","resto","moto","soccer","telFrame","gentille"].some(function(id){ var f=document.getElementById(id); return f&&getComputedStyle(f).display!=="none"; });
+    var ouvert=["bar","resto","moto","soccer","telFrame","gentille","olivia"].some(function(id){ var f=document.getElementById(id); return f&&getComputedStyle(f).display!=="none"; });
     if(!ouvert){ window.repriseRue(); relache(); }
    }
   }catch(e){}
@@ -2333,6 +2334,62 @@ window.addEventListener("message",function(e){
  <div class="annuler" id="basketAnnuler">ANNULER</div>
 </div></div></div>
 <div id="basketQuitter">&#10005; RUE</div>
+<style>
+#menuBoxe{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:Arial,Helvetica,sans-serif}
+#menuBoxe .carte{min-width:62vmin;padding:5vmin 6vmin;border-radius:3vmin;text-align:center;background:linear-gradient(rgba(14,14,18,.96),rgba(30,30,36,.96));border:2px solid rgba(255,226,122,.6);box-shadow:0 10px 40px rgba(0,0,0,.7)}
+#menuBoxe h2{margin:0 0 4vmin;color:#fff;font:900 clamp(16px,4.2vmin,34px)/1.2 Arial,sans-serif;letter-spacing:2px;text-shadow:0 3px 0 #000}
+#menuBoxe .ch{display:flex;flex-direction:column;gap:3vmin;align-items:stretch}
+#menuBoxe .choix{padding:3vmin 4vmin;border-radius:2.4vmin;cursor:pointer;font:900 clamp(15px,3.8vmin,30px)/1 Arial,sans-serif;letter-spacing:2px;color:#ffe27a;background:linear-gradient(rgba(12,12,14,.9),rgba(40,40,46,.9));border:2px solid rgba(255,226,122,.7)}
+#menuBoxe .annuler{margin-top:1vmin;color:#bbb;font:700 clamp(12px,3vmin,22px)/1 Arial,sans-serif;letter-spacing:2px;cursor:pointer;padding:2vmin}
+#olivia{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;display:none}
+</style>
+<div id="menuBoxe" class="menuJeuRue"><div class="carte"><h2>LE MUR « RUDY »</h2><div class="ch">
+ <div class="choix" id="choixPariboxe">PARIBOXE</div>
+ <div class="choix" id="choixOlivia">LA SALLE D'OLIVIA</div>
+ <div class="annuler" id="boxeAnnuler">ANNULER</div>
+</div></div></div>
+<script>
+/* ---------- sous le mur « RUDY » : JOUER ouvre un menu -> PariBoxe (jeu de l'appli) ou La salle d'Olivia (jeu HTML) ----------
+   La salle d'Olivia : la musique de la rue est coupée (le jeu a la sienne) ; SORTIR devant la porte (hors combat) -> retour ici ;
+   victoire +3500 € ; K.O. -2500 €, après la vidéo devant l'hôpital de Vaviel. */
+(function(){
+ var menu=document.getElementById("menuBoxe");
+ function ferme(){ menu.style.display="none"; }
+ window.ouvreMenuBoxe=function(){ dir=0; menu.style.display="flex"; };
+ window.appuiSur(document.getElementById("boxeAnnuler"),ferme);
+ window.appuiSur(document.getElementById("choixPariboxe"),function(){ ferme(); window.lanceJeuRue("pariboxe"); });
+ function musique(on){ try{ if(!window.RUDY_AUDIO) return; if(on){ var p=window.RUDY_AUDIO.play(); if(p&&p.catch) p.catch(function(){}); } else window.RUDY_AUDIO.pause(); }catch(e){} }
+ function vide(f){ try{ f.blur(); }catch(e){} f.style.pointerEvents="none"; f.style.display="none"; f.src="about:blank"; }
+ var dedans=false, garde=0;
+ window.appuiSur(document.getElementById("choixOlivia"),function(){
+  ferme(); dir=0;
+  var f=document.getElementById("olivia");
+  if(!f){ f=document.createElement("iframe"); f.id="olivia"; f.setAttribute("allow","autoplay; fullscreen"); document.body.appendChild(f); }
+  window.fermeAutresCadres("olivia");
+  musique(false); window.pauseRue();
+  f.src="/assets/shinato/lieux/la-salle-d-olivia.html"; f.style.pointerEvents="auto"; f.style.display="block"; dedans=true;
+  var g=++garde;
+  (function veille(){ if(g!==garde||!dedans) return; try{ if(window.RUDY_AUDIO&&!window.RUDY_AUDIO.paused) window.RUDY_AUDIO.pause(); }catch(err){} window.minuterieLibre(veille,400); })();
+  window.minuterieLibre(function(){ try{ f.focus(); }catch(err){} },300);
+ });
+ window.addEventListener("message",function(e){
+  if(!e.data) return; var f=document.getElementById("olivia"); if(!f||e.source!==f.contentWindow) return;
+  if(e.data.type==="olivia:gagne"){ window.argentGain(3500); return; }
+  if(e.data.type==="olivia:sortie"){ vide(f); garde++; dedans=false; dir=0; window.repriseRue(); musique(true); return; }   // Rudy est toujours devant le mur « RUDY »
+  if(e.data.type==="olivia:ko"){
+   vide(f); garde++; dedans=false; dir=0;
+   window.argentGain(-2500);
+   musique(true);
+   window.pauseRue(); window.fermeAutresCadres("moto");
+   var mh=document.getElementById("moto");
+   if(!mh){ mh=document.createElement("iframe"); mh.id="moto"; mh.setAttribute("allow","autoplay; fullscreen"); document.body.appendChild(mh); }
+   mh.style.pointerEvents="auto"; mh.style.display="block";
+   window.postMessage({type:"hopital:fin"},"*");
+  }
+ });
+ window.FERMETURES.olivia=function(f){ vide(f); garde++; dedans=false; };
+})();
+</script>
 <script>
 /* ---------- terrain FOOT LIFE : JOUER ouvre un menu -> Tir au but (jeu de l'appli) ou Shinato Soccer (jeu HTML) ---------- */
 (function(){
