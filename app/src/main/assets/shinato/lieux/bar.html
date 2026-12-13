@@ -67,7 +67,7 @@ function frame(){if(window.PAUSE_BAR){barEnAttente=true;return}const now=perform
   rudyDebout(now);
   drawGirl(k,t<0.5?1:2-2*t,now);drawGirl(nxt,t<0.5?2*t:1,now);
   if(FG.complete)ctx.drawImage(FG,A.fgx,A.fgy);
-  flecheSortie(now);
+  flecheSortie(now);if(window.flecheWC)flecheWC(now);
   // bougies qui vacillent
   ctx.globalCompositeOperation='lighter';
   for(const [x,y,r] of CANDLES){if(!r)continue;const fl=0.55+0.25*Math.sin(now*9+x)+0.15*Math.sin(now*23+y);const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,170,70,${0.22*fl})`);g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
@@ -101,6 +101,7 @@ window.addEventListener('load',()=>requestAnimationFrame(frame));
  <div class="btn" id="btnParlerCanape" style="display:none">PARLER</div>
  <div class="btn" id="btnQuoiCanape" style="display:none">QU'EST-CE QUI SE PASSE&nbsp;?</div>
  <div class="btn" id="btnReussiCanape" style="display:none">J'AI RÉUSSI&nbsp;!</div>
+ <div class="btn" id="btnWC" style="display:none">ENTRER</div>
  <div class="btn" id="btnSortir">SORTIR</div>
 </div>
 <script>
@@ -257,6 +258,45 @@ addEventListener('message',e=>{if(e.data&&e.data.type==='combat:arret'){
 }});
 appuie(bS,()=>{joyX=joyY=0;try{window.parent.postMessage({type:'pixelBar:sortie'},'*')}catch(e){}});
 // on revient dans le bar : Rudy réapparaît à l'entrée, sur le tapis, de dos
+/* ================= LES TOILETTES : devant la porte des WC (derrière la table de gauche) =================
+   flèche jaune vers le haut + ENTRER -> le jeu « Les Toilettes » ; SORTIR dans le jeu -> retour devant la porte ;
+   victoire en résistant +5000 € ; K.O. -> la rue s'occupe du reste (-2000 €, devant l'hôpital de Vaviel). */
+const WC={x0:255,x1:415,ymax:645,px:332,py:604};
+const bW=document.getElementById('btnWC');
+function devantWC(){return RUDY.etat==='debout'&&RUDY.y<WC.ymax&&RUDY.x>=WC.x0&&RUDY.x<=WC.x1}
+function flecheWC(now){
+ if(!devantWC()||window.PAUSE_BAR)return;
+ const y=RUDY.y-tailleDebout(RUDY.y)-65+Math.sin(now*6)*10, x=RUDY.x;
+ ctx.save();ctx.shadowColor='rgba(255,220,40,1)';ctx.shadowBlur=28;ctx.fillStyle='#ffe400';
+ ctx.strokeStyle='#fff6a8';ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(x-22,y+40);ctx.lineTo(x+22,y+40);ctx.lineTo(x+22,y);ctx.lineTo(x+46,y);
+ ctx.lineTo(x,y-50);ctx.lineTo(x-46,y);ctx.lineTo(x-22,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+}
+{const _maj=majBoutons;majBoutons=function(){_maj();const v=devantWC()&&!window.PAUSE_BAR?'block':'none';if(bW.style.display!==v)bW.style.display=v;};}
+function rueMusique(on){try{const a=window.parent&&window.parent.RUDY_AUDIO;if(!a)return;if(on){const p=a.play();if(p&&p.catch)p.catch(()=>{});}else a.pause();}catch(e){}}
+let wcDedans=false,wcGarde=0;
+function wcFerme(){const f=document.getElementById('wcJeu');if(f){try{f.blur()}catch(e){}f.style.pointerEvents='none';f.style.display='none';f.src='about:blank';}
+ wcDedans=false;wcGarde++;window.PAUSE_BAR=false;if(barEnAttente){barEnAttente=false;dernier=performance.now()/1000;requestAnimationFrame(frame)}}
+appuie(bW,()=>{
+ if(!devantWC()||wcDedans)return;
+ joyX=joyY=0;RUDY.bouge=false;
+ let f=document.getElementById('wcJeu');
+ if(!f){f=document.createElement('iframe');f.id='wcJeu';f.setAttribute('allow','autoplay; fullscreen');
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100;background:#000;display:none';document.body.appendChild(f)}
+ window.PAUSE_BAR=true;bW.style.display='none';rueMusique(false);           // la musique de la rue se coupe : le jeu a la sienne
+ f.src='/assets/shinato/lieux/les-toilettes.html';f.style.pointerEvents='auto';f.style.display='block';wcDedans=true;
+ const g=++wcGarde;(function veille(){if(g!==wcGarde||!wcDedans)return;rueMusique(false);setTimeout(veille,400)})();
+ setTimeout(()=>{try{f.focus()}catch(e){}},300);
+});
+addEventListener('message',e=>{
+ const f=document.getElementById('wcJeu');if(!e.data||!f||e.source!==f.contentWindow)return;
+ if(e.data.type==='toilettes:gagne'){window.argentGain(5000);return;}
+ if(e.data.type==='toilettes:sortie'){wcFerme();
+  Object.assign(RUDY,{x:WC.px,y:WC.py,dir:'bas',pas:0,etat:'debout',chaise:null,bouge:false});joyX=joyY=0;majBoutons();rueMusique(true);return;}
+ if(e.data.type==='toilettes:ko'){wcFerme();
+  Object.assign(RUDY,{x:800,y:845,dir:'haut',pas:0,etat:'debout',chaise:null,bouge:false});joyX=joyY=0;
+  try{window.parent.postMessage({type:'toilettes:ko'},'*')}catch(err){}}
+});
 addEventListener('message',e=>{if(e.data&&e.data.type==='pixelBar:entree'){
  Object.assign(RUDY,{x:800,y:845,dir:'haut',pas:0,etat:'debout',chaise:null,bouge:false});joyX=joyY=0;majBoutons()}});
 // joystick (dans tous les sens)

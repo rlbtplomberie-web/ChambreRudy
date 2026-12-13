@@ -1944,7 +1944,17 @@ window.addEventListener("message",function(e){
    dedans=false; dir=0; sens=1; window.repriseRue();          // Rudy ressort devant le bar, prêt à repartir ou à rentrer
   }
  });
- window.FERMETURES.bar=function(f){ try{ f.blur(); }catch(e){} f.style.pointerEvents="none"; f.style.display="none"; f.removeAttribute("data-charge"); f.srcdoc=""; dedans=false; };
+ window.FERMETURES.bar=function(f){ try{ f.blur(); }catch(e){} f.style.pointerEvents="none"; f.style.display="none"; f.removeAttribute("data-charge"); f.srcdoc=""; dedans=false; }; // Les Toilettes (dans le Pixel Bar, devant les WC) : après la vidéo de K.O. -> -2000 €, devant l'hôpital de Vaviel
+ window.addEventListener("message",function(e){
+  if(!e.data||e.data.type!=="toilettes:ko") return; var fb=document.getElementById("bar"); if(!fb||e.source!==fb.contentWindow) return;
+  window.argentGain(-2000);
+  try{ if(window.RUDY_AUDIO){ var p=window.RUDY_AUDIO.play(); if(p&&p.catch) p.catch(function(){}); } }catch(err){}
+  window.pauseRue(); window.fermeAutresCadres("moto"); dir=0;
+  var mh=document.getElementById("moto");
+  if(!mh){ mh=document.createElement("iframe"); mh.id="moto"; mh.setAttribute("allow","autoplay; fullscreen"); document.body.appendChild(mh); }
+  mh.style.pointerEvents="auto"; mh.style.display="block";
+  window.postMessage({type:"hopital:fin"},"*");
+ });
 })();
 </script>
 <style>
