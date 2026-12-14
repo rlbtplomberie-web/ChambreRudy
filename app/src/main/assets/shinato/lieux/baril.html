@@ -360,7 +360,7 @@ function dessineAssis(i,al){
   const Pq=RB.assis, im=Pq.fr[i%Pq.fr.length]; if(!im.complete||!im.naturalWidth||al<=0) return;
   const now=performance.now()/1000, h=200, k=h/Pq.h, br=1+0.005*Math.sin(now*1.6);
   rx.save(); rx.globalAlpha=al; rx.translate(R.chaise,SIEGE_Y); rx.scale(1,br);
-  rx.drawImage(im,-Pq.ax*k,-(Pq.h*0.63)*k,Pq.w*k,Pq.h*k); rx.restore();
+  { const coupe=Pq.h*0.705; rx.drawImage(im,0,0,Pq.w,coupe,-Pq.ax*k,-(Pq.h*0.69)*k,Pq.w*k,coupe*k); } /* de dos : posé par les fesses sur le tabouret, ses jambes passent derrière */  rx.restore();
 }
 function dessine(){
   rx.clearRect(0,0,1983,793);

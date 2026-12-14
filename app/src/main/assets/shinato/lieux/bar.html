@@ -155,7 +155,7 @@ function dessineAssis(i,al,now){
  const R=RB.assis,im=R.fr[i%R.fr.length]; if(!im.complete||al<=0)return;
  const h=200, k=h/R.h, br=1+0.005*Math.sin(now*1.6);
  ctx.save();ctx.globalAlpha=al;ctx.translate(RUDY.chaise,STOOL_Y);ctx.scale(1,br);
- ctx.drawImage(im,-R.ax*k,-(R.h*0.63)*k,R.w*k,R.h*k);ctx.restore();
+ { const coupe=R.h*0.705; ctx.drawImage(im,0,0,R.w,coupe,-R.ax*k,-(R.h*0.69)*k,R.w*k,coupe*k); } /* de dos : posé par les fesses sur le tabouret, ses jambes passent derrière */ ctx.restore();
 }
 let dernier=performance.now()/1000;
 function avance(now){
