@@ -57,7 +57,8 @@ html,body{margin:0;height:100%;background:#0d0a1c;overflow:hidden}
 #sortir{position:fixed;z-index:20;left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));
  padding:12px 20px;border-radius:999px;border:2px solid rgba(255,226,122,.95);background:linear-gradient(rgba(12,12,14,.9),rgba(30,30,36,.9));
  color:#ffe27a;font:900 16px/1 Arial,Helvetica,sans-serif;letter-spacing:2px;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.45);cursor:pointer}
-</style></head><body>
+</style><script src="/assets/shinato/rudy-fumeur.js"></script>
+</head><body>
 <div id="vue"><div id="scene"></div></div>
 
 <div id="zoneJoy"></div><div id="joy"><div id="stick"></div></div>
@@ -126,11 +127,12 @@ function mesure(){
   rudy.style.bottom=((1-SOL)*100-TAILLE*30/660*100)+'%';
   ombre.style.width=(hp()*0.55/LARG*100)+'%'; ombre.style.height=(hp()*0.10/HAUT*100)+'%'; ombre.style.bottom=((1-SOL)*100)+'%';
 }
-function planche(){ if(etat==='fumer'||etat==='jeter') return etat; if(etat==='marche') return clope?'marchecig':'marche'; return 'repos'; }
-function images(){ const p=planche(); if(p==='repos') return clope?IMG.fumer.slice(4):[IMG.fumer[0]]; return IMG[p]; }
+function planche(){ if(etat==='fumer'||etat==='jeter') return etat; if(etat==='marche') return clope?'marchecig':'marche'; if(etat==='court') return 'court'; return 'repos'; }
+function images(){ const p=planche(); if(p==='repos') return clope?IMG.fumer.slice(4):[IMG.fumer[0]]; if(p==='court') return RudyFumeur.COURT; return IMG[p]; }
 function duree(){ const p=planche(); if(p==='repos') return clope?DUREE.reposcig:DUREE.repos; return DUREE[p]; }
 function pose(src){
   if(rudy.getAttribute('src')!==src) rudy.src=src;
+  if(!pose.fumee&&window.RudyFumeur&&rudy.parentNode){ pose.fumee=1; RudyFumeur.fumee(rudy); }     // la fumée de la cigarette, faite en direct
   rudy.style.left=(x/LARG*100)+'%'; rudy.style.transform='translateX(-50%) scaleX('+sens+')';
   ombre.style.left=(x/LARG*100)+'%';
 }
@@ -149,14 +151,16 @@ function boucleRudy(t){
   requestAnimationFrame(boucleRudy);
   if(!tPrec) tPrec=t; const dt=Math.min((t-tPrec)/1000,0.05); tPrec=t;
   if(dedans) return;
-  const h=hp(), libre=(etat==='repos'||etat==='marche');
+  const h=hp(); let libre=(etat==='repos'||etat==='marche'||etat==='court');
+  const aFond=dir!==0&&!!(window.RudyFumeur&&RudyFumeur.fort(document.getElementById('stick'),document.getElementById('joy'),0.62));   // joystick à fond : il court
+  if(libre&&aFond&&clope){ sens=dir; etat='jeter'; f=0; phase=0; majBoutons(); libre=false; }     // il jette d'abord sa clope
   if(libre){
-    if(dir!==0){ sens=dir; if(etat!=='marche'){ etat='marche'; parcours=0; }
-      const avant=x; x=Math.max(h*0.3,Math.min(LARG-h*0.3,x+dir*VITESSE*h*dt)); parcours+=Math.abs(x-avant); }
-    else if(etat==='marche'){ etat='repos'; phase=0; f=0; }
+    if(dir!==0){ sens=dir; const voulu=aFond?'court':'marche'; if(etat!==voulu){ etat=voulu; parcours=0; }
+      const avant=x; x=Math.max(h*0.3,Math.min(LARG-h*0.3,x+dir*VITESSE*(aFond?RudyFumeur.VIT:1)*h*dt)); parcours+=Math.abs(x-avant); }
+    else if(etat==='marche'||etat==='court'){ etat='repos'; phase=0; f=0; }
   } else if(etat==='jeter'){ x=Math.max(h*0.3,Math.min(LARG-h*0.3,x+sens*VITESSE*0.55*h*dt)); }
   let jeu=images();
-  if(etat==='marche'){ pose(jeu[Math.floor(parcours/(PAS_M*h))%jeu.length]); }
+  if(etat==='marche'||etat==='court'){ pose(jeu[Math.floor(parcours/((etat==='court'?RudyFumeur.PAS:PAS_M)*h))%jeu.length]); }
   else{
     phase+=dt*1000/duree();
     if(phase>=1){ phase-=1; f++;
