@@ -207,6 +207,7 @@ html,body{height:100%;margin:0;background:#07080c;overflow:hidden;font-family:So
 #msheet{position:absolute;left:0;right:0;bottom:0;background:#1a2031;border-radius:22px 22px 0 0;padding:10px 16px 30px;box-shadow:0 -8px 30px rgba(0,0,0,.45);transition:transform .35s}
 #msheet .grip{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 12px}
 #msheet h4{margin:0 0 8px;font-size:17px}
+#mlist{max-height:460px;overflow:hidden}   /* Maps : au-delà, la liste des endroits défile avec le doigt */
 .mrow{display:flex;align-items:center;gap:12px;height:48px}
 .mrow+.mrow{border-top:1px solid rgba(255,255,255,.06)}
 .mico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;flex:none}
@@ -313,6 +314,9 @@ body.paysage #hang{left:135px;bottom:20px;width:58px;height:58px;margin-left:-29
 /* plans */
 body.paysage #msearch{top:12px;right:auto;width:320px}
 body.paysage #msheet{left:14px;right:auto;width:340px;bottom:12px;border-radius:22px;padding-bottom:14px;max-height:300px;overflow:hidden}
+/* Maps en largeur : le panneau prend toute la hauteur sous la barre de recherche et la liste des endroits défile avec le doigt */
+body.paysage #msheet{top:66px}
+body.paysage #mlist{position:absolute;top:26px;bottom:0;left:16px;right:16px;overflow:hidden;padding-bottom:16px;max-height:none}
 body.paysage #mnav{top:10px;right:auto;width:340px}
 body.paysage #mbot{left:14px;right:auto;width:340px;bottom:12px;border-radius:22px;padding-bottom:14px}
 body.paysage #marr{left:50%;right:auto;width:340px;margin-left:-170px;top:50px}
@@ -536,6 +540,7 @@ scr.addEventListener('pointerdown',e=>{
     if(i){ i.classList.remove('brille'); void i.offsetWidth; i.classList.add('brille'); setTimeout(()=>i.classList.remove('brille'),450); } }
   const r=scr.getBoundingClientRect();
   down={x:e.clientX,y:e.clientY,u:(e.clientX-r.left)/r.width,v:(e.clientY-r.top)/r.height,t:e.target.closest('[data-act]'),h:r.height};
+  { const ml=$('mlist'); down.mlist=!!(app==='map'&&ml&&e.target.closest('#mlist')&&ml.scrollHeight>ml.clientHeight+2); }   // Maps : doigt posé sur une liste qui dépasse
   try{scr.setPointerCapture(e.pointerId)}catch(_){}
 });
 scr.addEventListener('pointerup',e=>{
@@ -562,6 +567,7 @@ scr.addEventListener('pointermove',e=>{
   { const w=enLargeur()&&down&&({walls:$('wgrid'),set:$('app-set')})[app];
     if(w){ const r=scr.getBoundingClientRect(); if(w.__y!=null) w.scrollTop-=(e.clientY-w.__y)*UIH/r.height; w.__y=e.clientY; }
     else { const a=$('wgrid'),b2=$('app-set'); if(a) a.__y=null; if(b2) b2.__y=null; } }
+  if(app==='map'&&down&&down.mlist&&$('mlist').style.display!=='none'){const r=scr.getBoundingClientRect(),L=$('mlist');if(L.__y!=null)L.scrollTop-=(e.clientY-L.__y)*UIH/r.height;L.__y=e.clientY}else if($('mlist'))$('mlist').__y=null;
   if(app==='dev'&&down){const r=scr.getBoundingClientRect();if(DEV.yPrec!==null)$('devbox').scrollTop-=(e.clientY-DEV.yPrec)*UIH/r.height;DEV.yPrec=e.clientY}else DEV.yPrec=null;
   if(app==='con'&&cview==='chat'&&down){const r=scr.getBoundingClientRect();if(lastY!==null)$('msgs').scrollTop-=(e.clientY-lastY)*UIH/r.height;lastY=e.clientY}else lastY=null;if(app==='game'&&down){const r=scr.getBoundingClientRect();G.aim((e.clientX-r.left)/r.width)}});
 scr.addEventListener('pointerdown',e=>{if(app==='game'&&!e.target.closest('[data-act]')){const r=scr.getBoundingClientRect();G.aim((e.clientX-r.left)/r.width);G.launch()}});
@@ -580,6 +586,7 @@ function swipe(dir){
     if(app==='game')return;
     if(app==='dev'){ if(dir==='right')DEV.retour(); return; }      // haut/bas : on fait défiler
     if(app==='map'&&dir==='right'){MP.back();return}
+    if(app==='map'&&down&&down.mlist&&(dir==='up'||dir==='down'))return;   // glisser haut/bas sur la liste des endroits = la faire défiler (en largeur comme en hauteur)
     if(app==='con'){if(dir==='right'){cBack();return}if(cview==='chat'&&(dir==='up'||dir==='down'))return}
     if($('big').classList.contains('open')&&(dir==='right'||dir==='left')){stepPhoto(dir==='right'?1:-1);return}
     if($('vplay').classList.contains('open')&&(dir==='right'||dir==='left')){stepVideo(dir==='right'?1:-1);return}
