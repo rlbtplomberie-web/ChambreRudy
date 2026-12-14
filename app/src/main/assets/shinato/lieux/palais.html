@@ -37,6 +37,7 @@
 #cbJeu{position:fixed;inset:0;z-index:95;display:none;background:#000}#cbJeu iframe{width:100%;height:100%;border:0;display:block}
 #cbQuit{position:absolute;top:60px;right:10px;z-index:2;width:40px;height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:10px;font:900 20px/1 Arial,sans-serif;color:#fff;background:rgba(170,20,30,.75);border:1px solid rgba(255,255,255,.45);touch-action:none;user-select:none;-webkit-user-select:none}
 </style>
+<script src="/assets/shinato/rudy-fumeur.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -332,33 +333,37 @@ function frame(now){
 const RIMGS=(function(){ for(const w of [window.parent,window.top]){ try{ if(w&&w.RUDY_IMAGES) return w.RUDY_IMAGES; }catch(e){} } return null; })()||{marche:[],marchecig:[],fumer:[],jeter:[]};
 const RIMG={};
 Object.keys(RIMGS).forEach(k=>RIMGS[k].forEach(src=>{ const i=new Image(); i.src=src; RIMG[src]=i; }));
+RudyFumeur.COURT.forEach(src=>{ const i=new Image(); i.src=src; RIMG[src]=i; });
+const FUMEE_RUDY=RudyFumeur.fantome();      // la fumée de la cigarette, faite en direct
 const YMIN=572, YMAX=606, HMIN=120, HMAX=134, XMIN=40, XMAX=IW-40;
 const btnF=document.getElementById('btnFumer'), btnJ=document.getElementById('btnJeter');
 let etat='repos', clope=false, sens=1, rx=200, ry=590, f=0, phase=0, dir=0, dirY=0, parcours=0, menu=false, arme=false, imgRudy=null, camPan=null;
 const DUREE={fumer:300,jeter:190,repos:520,reposcig:600}, VITESSE=1.25, PAS_M=0.17;
 const hRudy=()=>HMIN+(HMAX-HMIN)*(ry-YMIN)/(YMAX-YMIN);
-function planche(){ if(etat==='fumer'||etat==='jeter') return etat; if(etat==='marche') return clope?'marchecig':'marche'; return 'repos'; }
-function images(){ const p=planche(); if(p==='repos') return clope?RIMGS.fumer.slice(4):[RIMGS.fumer[0]]; return RIMGS[p]; }
+function planche(){ if(etat==='fumer'||etat==='jeter') return etat; if(etat==='marche') return clope?'marchecig':'marche'; if(etat==='court') return 'court'; return 'repos'; }
+function images(){ const p=planche(); if(p==='repos') return clope?RIMGS.fumer.slice(4):[RIMGS.fumer[0]]; if(p==='court') return RudyFumeur.COURT; return RIMGS[p]; }
 function duree(){ const p=planche(); if(p==='repos') return clope?DUREE.reposcig:DUREE.repos; return DUREE[p]; }
 function pose(src){ if(src) imgRudy=RIMG[src]||null; }
 function majBoutons(){ btnF.classList.toggle('off',clope||etat==='fumer'||etat==='jeter'); btnJ.classList.toggle('off',!clope||etat==='fumer'||etat==='jeter'); }
 function rudyFume(){ if(menu||clope||etat==='fumer'||etat==='jeter') return; etat='fumer'; f=0; phase=0; dir=dirY=0; majBoutons(); }
 function rudyJette(){ if(menu||!clope||etat==='fumer'||etat==='jeter') return; etat='jeter'; f=0; phase=0; dir=dirY=0; majBoutons(); }
 function majRudy(dt){
-  const h=hRudy(), libre=(etat==='repos'||etat==='marche')&&!menu;
+  const h=hRudy(); let libre=(etat==='repos'||etat==='marche'||etat==='court')&&!menu;
+  const aFond=dir!==0&&RudyFumeur.fort(document.getElementById('stick'),document.getElementById('joy'),0.62);     // joystick à fond : il court
+  if(libre&&aFond&&clope){ sens=dir>0?1:-1; etat='jeter'; f=0; phase=0; majBoutons(); libre=false; }   // il jette d'abord sa clope
   if(libre){
     if(dir!==0||dirY!==0){
       if(dir!==0) sens=dir>0?1:-1;
-      if(etat!=='marche'){ etat='marche'; parcours=0; }
+      const voulu=aFond?'court':'marche'; if(etat!==voulu){ etat=voulu; parcours=0; }
       const ax=rx, ay=ry;
-      rx=Math.max(XMIN,Math.min(XMAX,rx+dir*VITESSE*h*dt));
+      rx=Math.max(XMIN,Math.min(XMAX,rx+(aFond?Math.sign(dir)*RudyFumeur.VIT:dir)*VITESSE*h*dt));
       ry=Math.max(YMIN,Math.min(YMAX,ry+dirY*VITESSE*0.45*h*dt));
       parcours+=Math.hypot(rx-ax,(ry-ay)*1.6);
-    } else if(etat==='marche'){ etat='repos'; phase=0; f=0; }
+    } else if(etat==='marche'||etat==='court'){ etat='repos'; phase=0; f=0; }
   } else if(etat==='jeter'){ rx=Math.max(XMIN,Math.min(XMAX,rx+sens*VITESSE*0.55*h*dt)); }
   let jeu=images();
   if(jeu&&jeu.length){
-    if(etat==='marche'){ pose(jeu[Math.floor(parcours/(PAS_M*h))%jeu.length]); }
+    if(etat==='marche'||etat==='court'){ pose(jeu[Math.floor(parcours/((etat==='court'?RudyFumeur.PAS:PAS_M)*h))%jeu.length]); }
     else{
       phase+=dt*1000/duree();
       if(phase>=1){ phase-=1; f++;
@@ -377,7 +382,7 @@ function majRudy(dt){
 }
 /* devant la porte du GlaBar Givré (à droite de Miria City) : flèche jaune + ENTRER */
 const GLABAR_X=2015, btnE=document.getElementById('btnEntrer');
-function devantGlabar(){ return !menu&&(etat==='repos'||etat==='marche')&&Math.abs(rx-GLABAR_X)<62; }
+function devantGlabar(){ return !menu&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-GLABAR_X)<62; }
 function flecheGlabar(){
   if(!devantGlabar()&&!devantCB()) return;
   const t=performance.now()/1000, h=hRudy(), s=h*0.0042;
@@ -397,6 +402,7 @@ function dessineRudy(){
   ctx.translate(rx,bas); ctx.scale(sens,1);
   ctx.filter='brightness(.92) saturate(.9) hue-rotate(8deg)';
   ctx.drawImage(im,-wi/2,-hi,wi,hi);
+  FUMEE_RUDY.place(ctx,im,-wi/2,-hi,wi,hi);
   ctx.restore(); ctx.filter='none';
   flecheGlabar();
 }
@@ -409,7 +415,7 @@ try{ if(localStorage.getItem('palais_retour_glabar')==='1'){ localStorage.remove
 const CB_X=965, btnCB=document.getElementById('btnCB'), cbJeu=document.getElementById('cbJeu');
 function cbOuvert(){ try{ return ['carre_bleu_gagne','carre_orange_gagne','mitsuda_usine_gagnee','rembourg_chateau_gagne','foret_gagnee','glabar_barman_parle'].every(k=>localStorage.getItem(k)==='1'); }catch(e){ return false; } }
 let cbOuv=cbOuvert(); setInterval(()=>{ cbOuv=cbOuvert(); },2000);
-function devantCB(){ return cbOuv&&!menu&&(etat==='repos'||etat==='marche')&&Math.abs(rx-CB_X)<60; }
+function devantCB(){ return cbOuv&&!menu&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-CB_X)<60; }
 // les vidéos de K.O. du Carré Blanc (à venir) : une par ennemie → la vidéo, puis l'infirmière et l'hôpital de Vaviel
 const KO_CB={wolf:'/assets/shinato/m/cbl_ko_louve.mp4',bear:'/assets/shinato/m/cbl_ko_ourse.mp4',crystal:'/assets/shinato/m/cbl_ko_cristal.mp4',dancer:'/assets/shinato/m/cbl_ko_danseuse.mp4',giant:'/assets/shinato/m/cbl_ko_geante_bleue.mp4',queen:'/assets/shinato/m/cbl_ko_dame_neiges.mp4',qcopy:'/assets/shinato/m/cbl_ko_dame_neiges.mp4',blue:'/assets/shinato/m/cbl_ko_geante_glace.mp4',fumee:'/assets/shinato/m/cbl_ko_fumee.mp4',lancer:'/assets/shinato/m/cbl_ko_gardienne.mp4',mclone:'/assets/shinato/m/cbl_ko_gardienne.mp4',snow:'/assets/shinato/m/cbl_ko_femme_neige.mp4',fboss:'/assets/shinato/m/cbl_ko_reine.mp4',fcopy:'/assets/shinato/m/cbl_ko_reine.mp4',giga:'/assets/shinato/m/cbl_ko_reine.mp4'};
 let musiqueAvantCB=false;

@@ -1,6 +1,7 @@
 /* =====================================================================
    Rudy fumeur — commun à tous les endroits où Rudy se promène en fumant
-   (rue de Shinato, plage, Vaviel, boulevard, salle de muscu, rue de nuit, bowling)
+   (rue de Shinato, plage, Vaviel, boulevard, salle de muscu, rue de nuit, bowling,
+    Garrett Parc, Mitsuda, Rembourg, Miria City, Village Fleuri, Orleville)
 
    - COURSE : joystick poussé à fond à gauche ou à droite -> Rudy court
      (planche de course, 6 images). S'il a une clope, il la jette d'abord.
@@ -100,5 +101,27 @@
     requestAnimationFrame(boucle);
   }
 
-  window.RudyFumeur={COURT:COURT, VIT:2.3, PAS:0.33, fort:fort, fumee:fumee};
+  // pour les endroits où Rudy est dessiné dans un canvas (Garrett Parc, Miria City) :
+  // une image invisible suit Rudy à l'écran, et la fumée se pose dessus.
+  // place(ctx, img, x, y, l, h) : à appeler juste après ctx.drawImage(img, x, y, l, h)
+  function fantome(){
+    var gh=document.createElement('img'); gh.alt='';
+    gh.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:2;visibility:hidden';
+    var pret=false, dernier=0, src='';
+    function monte(){ if(pret||!document.body) return; document.body.appendChild(gh); fumee(gh); pret=true;
+      (function verif(){ requestAnimationFrame(verif); if(performance.now()-dernier>120&&gh.style.visibility!=='hidden') gh.style.visibility='hidden'; })(); }
+    return { place:function(ctx,img,x,y,l,h){
+      monte(); if(!img||!ctx||!ctx.getTransform) return;
+      var m=ctx.getTransform(), cv=ctx.canvas, r=cv.getBoundingClientRect(), kx=r.width/cv.width, ky=r.height/cv.height;
+      var x0=(m.a*x+m.c*y+m.e), x1=(m.a*(x+l)+m.c*y+m.e), y0=(m.b*x+m.d*y+m.f), y1=(m.b*x+m.d*(y+h)+m.f);
+      var L=r.left+Math.min(x0,x1)*kx, T=r.top+Math.min(y0,y1)*ky, W=Math.abs(x1-x0)*kx, H=Math.abs(y1-y0)*ky;
+      if(img.src!==src){ src=img.src; gh.src=src; }
+      gh.style.left=L+'px'; gh.style.top=T+'px'; gh.style.width=W+'px'; gh.style.height=H+'px';
+      gh.style.transform='scaleX('+(m.a<0?-1:1)+')';
+      if(gh.style.visibility!=='visible') gh.style.visibility='visible';
+      dernier=performance.now();
+    } };
+  }
+
+  window.RudyFumeur={COURT:COURT, VIT:2.3, PAS:0.33, fort:fort, fumee:fumee, fantome:fantome};
 })();

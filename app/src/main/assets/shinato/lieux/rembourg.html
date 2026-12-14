@@ -49,6 +49,7 @@ body{height:100%}
 #zoomRail{position:relative;flex:1;width:.7vmin;border-radius:1vmin;background:rgba(243,223,160,.45);box-shadow:0 0 3px rgba(0,0,0,.8);margin:2.5vmin 0}
 #zoomBout{position:absolute;left:50%;width:4vmin;height:4vmin;margin:-2vmin 0 0 -2vmin;border-radius:50%;background:radial-gradient(circle at 45% 38%,#f6e3a1,#a07a24);border:1px solid #3b2a08;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 </style>
+<script src="/assets/shinato/rudy-fumeur.js"></script>
 </head>
 <body>
 <div id="zoom"><b class="zp" data-z="1"></b><div id="zoomRail"><div id="zoomBout"></div></div><b class="zm" data-z="-1"></b></div>
@@ -72,6 +73,7 @@ body{height:100%}
  <div class="choix" data-d="chaliaville">CHALIAVILLE</div>
  <div class="choix" data-d="garrett">GARRETT PARC</div>
  <div class="choix" data-d="village">VILLAGE FLEURI</div>
+ <div class="choix" data-d="orleville">ORLEVILLE</div>
 </div></div>
 <script>/* PONT-L'ADES : le choix n'apparaît qu'après « INFORMATION SUR MIDA » (le costaud du Barding) */
 setInterval(function(){ var b=document.getElementById('versPontLades'); if(!b) return; var ok=false; try{ ok=localStorage.getItem('pontlades_debloque')==='1'; }catch(e){} b.style.display=ok?'':'none'; },400);</script>
@@ -171,11 +173,12 @@ const btnF=document.getElementById('btnFumer'), btnJ=document.getElementById('bt
 let dedans=false, etat='repos', clope=false, sens=1, x=70, y=580, f=0, phase=0, dir=0, dirY=0, tPrec=0, parcours=0, cam=0, menu=false, arme=false;
 const DUREE={fumer:300,jeter:190,repos:520,reposcig:600}, VITESSE=1.25, PAS_M=0.17;
 const hRudy=()=>HMIN+(HMAX-HMIN)*(y-YMIN)/(YMAX-YMIN);
-function planche(){ if(etat==='fumer'||etat==='jeter') return etat; if(etat==='marche') return clope?'marchecig':'marche'; return 'repos'; }
-function images(){ const p=planche(); if(p==='repos') return clope?IMG.fumer.slice(4):[IMG.fumer[0]]; return IMG[p]; }
+function planche(){ if(etat==='fumer'||etat==='jeter') return etat; if(etat==='marche') return clope?'marchecig':'marche'; if(etat==='court') return 'court'; return 'repos'; }
+function images(){ const p=planche(); if(p==='repos') return clope?IMG.fumer.slice(4):[IMG.fumer[0]]; if(p==='court') return RudyFumeur.COURT; return IMG[p]; }
 function duree(){ const p=planche(); if(p==='repos') return clope?DUREE.reposcig:DUREE.repos; return DUREE[p]; }
 function pose(src){
   if(src&&rudy.getAttribute('src')!==src) rudy.src=src;
+  if(!pose.fumee){ pose.fumee=1; RudyFumeur.fumee(rudy); }     // la fumée de la cigarette, faite en direct
   const h=hRudy(), hi=h*800/660, bas=y+h*30/660;
   rudy.style.height=(hi/PH*100)+'%'; rudy.style.top=((bas-hi)/PH*100)+'%';
   rudy.style.left=(x/PW*100)+'%'; rudy.style.transform='translateX(-50%) scaleX('+sens+')';
@@ -197,19 +200,21 @@ function boucleRudy(t){
   requestAnimationFrame(boucleRudy);
   if(!tPrec) tPrec=t; const dt=Math.min((t-tPrec)/1000,0.05); tPrec=t;
   if(dedans) return;
-  const h=hRudy(), libre=(etat==='repos'||etat==='marche')&&!menu;
+  const h=hRudy(); let libre=(etat==='repos'||etat==='marche'||etat==='court')&&!menu;
+  const aFond=dir!==0&&RudyFumeur.fort(document.getElementById('stick'),document.getElementById('joy'),0.62);     // joystick à fond : il court
+  if(libre&&aFond&&clope){ sens=dir>0?1:-1; etat='jeter'; f=0; phase=0; majBoutons(); libre=false; }   // il jette d'abord sa clope
   if(libre){
     if(dir!==0||dirY!==0){
       if(dir!==0) sens=dir>0?1:-1;
-      if(etat!=='marche'){ etat='marche'; parcours=0; }
+      const voulu=aFond?'court':'marche'; if(etat!==voulu){ etat=voulu; parcours=0; }
       const ax=x, ay=y;
-      x=Math.max(45,Math.min(PW-45,x+dir*VITESSE*h*dt));
+      x=Math.max(45,Math.min(PW-45,x+(aFond?Math.sign(dir)*RudyFumeur.VIT:dir)*VITESSE*h*dt));
       y=Math.max(YMIN,Math.min(YMAX,y+dirY*VITESSE*0.45*h*dt));        // il reste sur la route
       parcours+=Math.hypot(x-ax,(y-ay)*1.6);
-    } else if(etat==='marche'){ etat='repos'; phase=0; f=0; }
+    } else if(etat==='marche'||etat==='court'){ etat='repos'; phase=0; f=0; }
   } else if(etat==='jeter'){ x=Math.max(45,Math.min(PW-45,x+sens*VITESSE*0.55*h*dt)); }
   let jeu=images();
-  if(etat==='marche'){ pose(jeu[Math.floor(parcours/(PAS_M*h))%jeu.length]); }
+  if(etat==='marche'||etat==='court'){ pose(jeu[Math.floor(parcours/((etat==='court'?RudyFumeur.PAS:PAS_M)*h))%jeu.length]); }
   else{
     phase+=dt*1000/duree();
     if(phase>=1){ phase-=1; f++;
