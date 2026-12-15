@@ -369,7 +369,7 @@ const KO_CO={ wasp:'/assets/shinato/m/co_ko_guepe.mp4',        // la guêpe
                fb:'/assets/shinato/m/co_ko_deesse.mp4',         // la Déesse Arc-en-ciel (boss finale)
                ant:'/assets/shinato/m/co_ko_fourmi.mp4' };       // la femme fourmi
 const btnE=document.getElementById('btnEntrer'), coJeu=document.getElementById('coJeu');
-function coOuvert(){ try{ return ['mitsuda_usine_gagnee','rembourg_chateau_gagne','foret_gagnee','carre_bleu_gagne'].every(k=>localStorage.getItem(k)==='1'); }catch(e){ return false; } }
+function coOuvert(){ try{ return ['mitsuda_usine_gagnee','rembourg_chateau_gagne','foret_gagnee','carre_bleu_gagne','chezfaty_gagne'].every(k=>localStorage.getItem(k)==='1'); }catch(e){ return false; } }
 function devantCO(){ return !enJeu&&!menu&&Math.abs(x-CO_X)<CO_ZONE&&coOuvert(); }
 function dessineFleche(t,cx0){
   const h=hRudy(), w=h*0.34, hh=w*1.2, cx=cx0||CO_X, top=y-h*1.42+Math.sin(t*5)*h*0.03;

@@ -25,6 +25,11 @@ canvas{position:absolute;left:0;top:0;display:block}
 .btn{min-width:26vmin;padding:2.4vmin 3vmin;border-radius:3vmin;text-align:center;font:900 clamp(13px,3.1vmin,26px)/1 Arial,sans-serif;letter-spacing:2px;color:#ffe27a;
  background:linear-gradient(rgba(12,12,14,.9),rgba(30,30,34,.9));border:2px solid rgba(255,226,122,.95);box-shadow:0 5px 16px rgba(0,0,0,.55);user-select:none;-webkit-user-select:none}
 .btn:active{transform:scale(.94)} .btn.off{opacity:.32}
+#flecheF{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px rgba(255,220,40,.95)) drop-shadow(0 0 4px rgba(255,240,150,.9));will-change:left,top}
+#btnFaty{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnFaty:active{transform:translateX(-50%) scale(.94)}
+#jeuFaty{position:fixed;inset:0;z-index:70;display:none;background:#000}
+#jeuFaty iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #depart{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:Arial,Helvetica,sans-serif}
 #depart .carte{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:2.4vmin;row-gap:2vmin;align-content:start;width:min(92vw,760px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:4vmin 4.5vmin 4.5vmin;border-radius:3vmin;text-align:center;
  background:linear-gradient(rgba(14,14,18,.96),rgba(30,30,36,.96));border:2px solid rgba(255,226,122,.6);box-shadow:0 10px 40px rgba(0,0,0,.7)}
@@ -41,6 +46,9 @@ canvas{position:absolute;left:0;top:0;display:block}
 <div id="load">Chargement…</div>
 <div id="snd" title="Musique">&#9835;</div>
 <img id="rudyO" alt=""><div id="ombreO"></div>
+<svg id="flecheF" viewBox="0 0 140 180" width="60" height="77"><path d="M70 32 L116 82 L90 82 L90 148 L50 148 L50 82 L24 82 Z" fill="#ffe400" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/></svg>
+<div class="btn" id="btnFaty">CHEZ FATY</div>
+<div id="jeuFaty"></div>
 <div id="zoneJoy"></div><div id="joy"><div id="stick"></div></div>
 <div id="actions"><div class="btn" id="btnFumer">FUMER</div><div class="btn off" id="btnJeter">JETER</div></div>
 <div id="depart"><div class="carte">
@@ -520,6 +528,7 @@ function drawParts(t,dt,w){
 let last=0,T=0;
 function loop(now){
  const dt=Math.min(0.05,(now-(last||now))/1000);last=now;T+=dt;DT=dt;
+ if(window.ORL_PAUSE){last=0;requestAnimationFrame(loop);return;}
  if(window.ORL_TICK){ORL_TICK(dt);}else if(!drag&&Math.abs(velX)>0.01){camX+=velX;velX*=0.93;clampCam();}
  const w=windAt(T);
  // décor WebGL
@@ -596,6 +605,7 @@ window.ORL_TICK=function(dt){
       if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
     poseRudy(jeu[Math.min(f,jeu.length-1)]);
   }
+  majFaty(h);
   // à chaque bout de la ville : « Où voulez-vous aller ? » (seulement après en être un peu reparti)
   if(rx>460) armeG=true; if(rx<PW-260) armeD=true;
   if(!menu&&armeG&&rx<=60){ armeG=false; montreMenu(); }
@@ -645,6 +655,39 @@ appui(document.getElementById('departFermer'),cacheMenu);
 boiteD.querySelectorAll('.choix').forEach(b=>appui(b,()=>{ boiteD.style.display='none';
   iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(e){} remetShinato();        // on quitte Orleville : la musique de Shinato revient
   try{ parent.postMessage({type:'orleville:destination',dest:b.getAttribute('data-d')},'*'); }catch(e){} }));
+
+/* ---------- Chez Faty : la porte de la première maison (flèche jaune + CHEZ FATY) ---------- */
+const FATY_X=349, FATY_ZONE=36;
+const flecheF=document.getElementById('flecheF'), btnFaty=document.getElementById('btnFaty'), jeuFaty=document.getElementById('jeuFaty');
+let fatyVu=false, enJeuFaty=false, musiqueAvantFaty=false;
+function devantFaty(){ return pret&&!menu&&!enJeuFaty&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-FATY_X)<FATY_ZONE; }
+function majFaty(h){ const ok=devantFaty();
+  if(ok!==fatyVu){ fatyVu=ok; btnFaty.style.display=flecheF.style.display=ok?'block':'none'; }
+  if(ok){ const fh=h*0.38, bob=Math.sin(performance.now()/1000*7)*h*0.03;
+    flecheF.style.width=(fh*140/180*scale)+'px'; flecheF.style.height=(fh*scale)+'px';
+    flecheF.style.left=((rx-camX)*scale)+'px'; flecheF.style.top=((ry-h*1.12-fh+bob)*scale)+'px'; } }
+function ouvreFaty(){ if(!devantFaty()) return;
+  enJeuFaty=true; fatyVu=false; btnFaty.style.display=flecheF.style.display='none'; dir=dirY=0;
+  musiqueAvantFaty=(()=>{ try{ return MUSIC.isOn(); }catch(e){ return false; } })(); try{ MUSIC.stop(); }catch(e){}   // le jeu a sa propre musique
+  window.ORL_PAUSE=true;                                    // Orleville se met en pause derrière le jeu
+  rudy.style.visibility=ombreR.style.visibility='hidden';
+  ['joy','zoneJoy','actions','snd'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility='hidden'; });
+  const f=document.createElement('iframe'); f.setAttribute('allow','autoplay; fullscreen'); f.src='/assets/shinato/jeux/chez-faty.html';
+  jeuFaty.appendChild(f); jeuFaty.style.display='block'; setTimeout(()=>{ try{ f.focus(); }catch(e){} },300); }
+function fermeFaty(){ const f=jeuFaty.querySelector('iframe'); if(f){ try{ f.src='about:blank'; }catch(_){} f.remove(); }
+  jeuFaty.style.display='none'; enJeuFaty=false; }
+appui(btnFaty,ouvreFaty);
+addEventListener('message',e=>{ const t=e.data&&e.data.type; if(!t||t.indexOf('chezfaty:')!==0) return;
+  const gain=n=>{ try{ (window.top.argentGain||window.parent.argentGain)(n); }catch(_){} };
+  if(t==='chezfaty:gagne'){ gain(2000); try{ localStorage.setItem('chezfaty_gagne','1'); }catch(_){} return; }       // Faty battue : +2000 €, et le Carré Orange peut s'ouvrir
+  if(t==='chezfaty:sortie'){ fermeFaty();                                                                                  // SORTIE : Rudy ressort devant la porte de la première maison
+    window.ORL_PAUSE=false; rx=FATY_X; sens=1; etat='repos'; f=0; phase=0; dir=dirY=0;
+    ['joy','zoneJoy','actions','snd'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility=''; });
+    rudy.style.visibility=ombreR.style.visibility='visible'; if(musiqueAvantFaty){ try{ MUSIC.turnOn(); }catch(_){} }
+    try{ window.focus(); }catch(_){} return; }
+  if(t==='chezfaty:ko'){ gain(-3000); iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){} remetShinato();   // K.O. (la vidéo est passée) : -3000 €, devant l'hôpital de Vaviel
+    try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} return; }
+});
 majBoutons();
 window.ORL_PRET=function(){ camR=0; camX=0; pret=true; poseRudy(RIMG.fumer[0]); rudy.style.visibility=ombreR.style.visibility='visible'; RudyFumeur.fumee(rudy); };
 if(window.__ORL_LANCE) ORL_PRET();
