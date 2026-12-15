@@ -1230,7 +1230,7 @@ let EXITIMG=null;(function(){const c=document.createElement('canvas');c.width=14
   g.translate(70,90);g.shadowColor='rgba(255,220,40,1)';g.shadowBlur=26;g.fillStyle='#ffe400';g.strokeStyle='#fff6a8';g.lineWidth=5;g.lineJoin='round';
   g.beginPath();g.moveTo(0,-58);g.lineTo(46,-8);g.lineTo(20,-8);g.lineTo(20,58);g.lineTo(-20,58);g.lineTo(-20,-8);g.lineTo(-46,-8);g.closePath();g.fill();g.stroke();g.shadowBlur=14;g.fill();
   c.toBlob(b=>{const i=new Image();i.onload=()=>{EXITIMG=i;};i.src=URL.createObjectURL(b);});})();
-function peutSortir(){return DANS_SHINATO&&INTRO&&INTRO.free&&!FIGHT&&!SCENE&&!HOLD&&!DUO&&!CINE&&!MIPLAY&&!WINRUN&&R.vis!==false&&rFree()&&R.x>=DOORR.x0-10&&R.x<=DOORR.x1+40;}
+function peutSortir(){return DANS_SHINATO&&INTRO&&INTRO.free&&(!FIGHT||(WIN&&WIN.done&&EN.hp<=0&&!BANNER))&&!SCENE&&!HOLD&&!DUO&&!CINE&&!MIPLAY&&!WINRUN&&R.vis!==false&&rFree()&&R.x>=DOORR.x0-10&&R.x<=DOORR.x1+40;}
 const sortB=document.getElementById('sortB');let sortVu=false;
 const _draw=draw;draw=function(t){_draw(t);const ok=peutSortir();if(ok!==sortVu){sortVu=ok;sortB.style.display=ok?'block':'none';}
   if(ok&&EXITIMG){const Z=CAM.z,p=pz(R.y),bob=Math.sin(t*7)*10;ctx.setTransform(S*Z,0,0,S*Z,-S*Z*CAM.x,-S*Z*CAM.y);
