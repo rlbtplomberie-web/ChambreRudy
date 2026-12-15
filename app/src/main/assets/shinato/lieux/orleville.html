@@ -28,6 +28,11 @@ canvas{position:absolute;left:0;top:0;display:block}
 #flecheF{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px rgba(255,220,40,.95)) drop-shadow(0 0 4px rgba(255,240,150,.9));will-change:left,top}
 #btnFaty{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
 #btnFaty:active{transform:translateX(-50%) scale(.94)}
+#flecheE{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px rgba(255,220,40,.95)) drop-shadow(0 0 4px rgba(255,240,150,.9));will-change:left,top}
+#btnMonter{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnMonter:active{transform:translateX(-50%) scale(.94)}
+#bulleR{position:fixed;left:0;top:0;z-index:42;display:none;transform:translate(-50%,-100%);max-width:min(44vw,420px);padding:1.8vmin 2.6vmin;background:#fff;color:#111;border:3px solid #111;border-radius:22px;font:800 clamp(13px,3vmin,22px)/1.25 'Comic Sans MS','Comic Neue','Arial Rounded MT Bold',Arial,sans-serif;text-align:center;box-shadow:4px 4px 0 rgba(0,0,0,.35);pointer-events:none}
+#bulleR:after{content:'';position:absolute;left:50%;bottom:-16px;margin-left:-10px;border-width:16px 10px 0;border-style:solid;border-color:#111 transparent transparent}
 #jeuFaty{position:fixed;inset:0;z-index:70;display:none;background:#000}
 #jeuFaty iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #depart{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:Arial,Helvetica,sans-serif}
@@ -48,6 +53,9 @@ canvas{position:absolute;left:0;top:0;display:block}
 <img id="rudyO" alt=""><div id="ombreO"></div>
 <svg id="flecheF" viewBox="0 0 140 180" width="60" height="77"><path d="M70 32 L116 82 L90 82 L90 148 L50 148 L50 82 L24 82 Z" fill="#ffe400" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/></svg>
 <div class="btn" id="btnFaty">CHEZ FATY</div>
+<svg id="flecheE" viewBox="0 0 140 180" width="60" height="77"><path d="M70 32 L116 82 L90 82 L90 148 L50 148 L50 82 L24 82 Z" fill="#ffe400" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/></svg>
+<div class="btn" id="btnMonter">MONTER</div>
+<div id="bulleR"></div>
 <div id="jeuFaty"></div>
 <div id="zoneJoy"></div><div id="joy"><div id="stick"></div></div>
 <div id="actions"><div class="btn" id="btnFumer">FUMER</div><div class="btn off" id="btnJeter">JETER</div></div>
@@ -605,7 +613,7 @@ window.ORL_TICK=function(dt){
       if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
     poseRudy(jeu[Math.min(f,jeu.length-1)]);
   }
-  majFaty(h);
+  majFaty(h); majEchelle(h);
   // à chaque bout de la ville : « Où voulez-vous aller ? » (seulement après en être un peu reparti)
   if(rx>460) armeG=true; if(rx<PW-260) armeD=true;
   if(!menu&&armeG&&rx<=60){ armeG=false; montreMenu(); }
@@ -686,6 +694,41 @@ addEventListener('message',e=>{ const t=e.data&&e.data.type; if(!t||t.indexOf('c
     rudy.style.visibility=ombreR.style.visibility='visible'; if(musiqueAvantFaty){ try{ MUSIC.turnOn(); }catch(_){} }
     try{ window.focus(); }catch(_){} return; }
   if(t==='chezfaty:ko'){ gain(-3000); iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){} remetShinato();   // K.O. (la vidéo est passée) : -3000 €, devant l'hôpital de Vaviel
+    try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} return; }
+});
+
+/* ---------- L'échelle du grand immeuble : flèche jaune + MONTER -> « Piège fatal » ---------- */
+const ECH_X=4698, ECH_ZONE=34;
+const flecheE=document.getElementById('flecheE'), btnMonter=document.getElementById('btnMonter'), bulleR=document.getElementById('bulleR');
+let echVu=false, enJeuEch=false, bulleOn=false;
+function devantEchelle(){ return pret&&!menu&&!enJeuFaty&&!enJeuEch&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-ECH_X)<ECH_ZONE; }
+function majEchelle(h){ const ok=devantEchelle();
+  if(ok!==echVu){ echVu=ok; btnMonter.style.display=flecheE.style.display=ok?'block':'none'; }
+  if(ok){ const fh=h*0.38, bob=Math.sin(performance.now()/1000*7)*h*0.03;
+    flecheE.style.width=(fh*140/180*scale)+'px'; flecheE.style.height=(fh*scale)+'px';
+    flecheE.style.left=((rx-camX)*scale)+'px'; flecheE.style.top=((ry-h*1.12-fh+bob)*scale)+'px'; }
+  if(bulleOn){ bulleR.style.left=((rx-camX)*scale)+'px'; bulleR.style.top=((ry-h*1.1)*scale)+'px'; } }
+function monterEchelle(){ if(!devantEchelle()) return;
+  echVu=false; btnMonter.style.display=flecheE.style.display='none'; dir=dirY=0; etat='repos'; f=0; phase=0;
+  // Rudy parle d'abord (bulle manga), puis il monte
+  bulleOn=true; bulleR.textContent="Une échelle ici… Il doit y avoir une super vue de là-haut !"; bulleR.style.display='block';
+  ['joy','zoneJoy','actions'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility='hidden'; });
+  setTimeout(()=>{ bulleR.style.display='none'; bulleOn=false; ouvreJeu('/assets/shinato/jeux/piege-fatal.html'); enJeuEch=true; },2600); }
+appui(btnMonter,monterEchelle);
+// ouverture / fermeture d'un jeu par-dessus Orleville (Orleville se met en pause derrière)
+function ouvreJeu(src){ fatyVu=echVu=false; btnFaty.style.display=flecheF.style.display=btnMonter.style.display=flecheE.style.display='none'; dir=dirY=0;
+  musiqueAvantFaty=(()=>{ try{ return MUSIC.isOn(); }catch(e){ return false; } })(); try{ MUSIC.stop(); }catch(e){}
+  window.ORL_PAUSE=true; rudy.style.visibility=ombreR.style.visibility='hidden';
+  ['joy','zoneJoy','actions','snd'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility='hidden'; });
+  const fr=document.createElement('iframe'); fr.setAttribute('allow','autoplay; fullscreen'); fr.src=src;
+  jeuFaty.appendChild(fr); jeuFaty.style.display='block'; setTimeout(()=>{ try{ fr.focus(); }catch(e){} },300); }
+function revientJeu(x){ fermeFaty(); enJeuEch=false; window.ORL_PAUSE=false; rx=x; sens=1; etat='repos'; f=0; phase=0; dir=dirY=0;
+  ['joy','zoneJoy','actions','snd'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility=''; });
+  rudy.style.visibility=ombreR.style.visibility='visible'; if(musiqueAvantFaty){ try{ MUSIC.turnOn(); }catch(_){} }
+  try{ window.focus(); }catch(_){} }
+addEventListener('message',e=>{ const t=e.data&&e.data.type; if(!t||t.indexOf('piegefatal:')!==0) return;
+  if(t==='piegefatal:gagne'){ try{ localStorage.setItem('piegefatal_gagne','1'); }catch(_){} revientJeu(ECH_X); return; }   // Rudy est redescendu : devant l'échelle
+  if(t==='piegefatal:ko'){ iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){} remetShinato();          // tout est fini (vidéo + Mathis) : devant l'hôpital de Vaviel
     try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} return; }
 });
 majBoutons();
