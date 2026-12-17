@@ -31,6 +31,9 @@ canvas{position:absolute;left:0;top:0;display:block}
 #flecheE{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px rgba(255,220,40,.95)) drop-shadow(0 0 4px rgba(255,240,150,.9));will-change:left,top}
 #btnMonter{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
 #btnMonter:active{transform:translateX(-50%) scale(.94)}
+#flecheK{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px rgba(255,220,40,.95)) drop-shadow(0 0 4px rgba(255,240,150,.9));will-change:left,top}
+#btnKarine{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnKarine:active{transform:translateX(-50%) scale(.94)}
 #bulleR{position:fixed;left:0;top:0;z-index:42;display:none;transform:translate(-50%,-100%);max-width:min(44vw,420px);padding:1.8vmin 2.6vmin;background:#fff;color:#111;border:3px solid #111;border-radius:22px;font:800 clamp(13px,3vmin,22px)/1.25 'Comic Sans MS','Comic Neue','Arial Rounded MT Bold',Arial,sans-serif;text-align:center;box-shadow:4px 4px 0 rgba(0,0,0,.35);pointer-events:none}
 #bulleR:after{content:'';position:absolute;left:50%;bottom:-16px;margin-left:-10px;border-width:16px 10px 0;border-style:solid;border-color:#111 transparent transparent}
 #jeuFaty{position:fixed;inset:0;z-index:70;display:none;background:#000}
@@ -55,6 +58,8 @@ canvas{position:absolute;left:0;top:0;display:block}
 <div class="btn" id="btnFaty">CHEZ FATY</div>
 <svg id="flecheE" viewBox="0 0 140 180" width="60" height="77"><path d="M70 32 L116 82 L90 82 L90 148 L50 148 L50 82 L24 82 Z" fill="#ffe400" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/></svg>
 <div class="btn" id="btnMonter">MONTER</div>
+<svg id="flecheK" viewBox="0 0 140 180" width="60" height="77"><path d="M70 32 L116 82 L90 82 L90 148 L50 148 L50 82 L24 82 Z" fill="#ffe400" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/></svg>
+<div class="btn" id="btnKarine">CHEZ KARINE</div>
 <div id="bulleR"></div>
 <div id="jeuFaty"></div>
 <div id="zoneJoy"></div><div id="joy"><div id="stick"></div></div>
@@ -613,7 +618,7 @@ window.ORL_TICK=function(dt){
       if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
     poseRudy(jeu[Math.min(f,jeu.length-1)]);
   }
-  majFaty(h); majEchelle(h);
+  majFaty(h); majEchelle(h); majKarine(h);
   // à chaque bout de la ville : « Où voulez-vous aller ? » (seulement après en être un peu reparti)
   if(rx>460) armeG=true; if(rx<PW-260) armeD=true;
   if(!menu&&armeG&&rx<=60){ armeG=false; montreMenu(); }
@@ -716,7 +721,7 @@ function monterEchelle(){ if(!devantEchelle()) return;
   setTimeout(()=>{ bulleR.style.display='none'; bulleOn=false; ouvreJeu('/assets/shinato/jeux/piege-fatal.html'); enJeuEch=true; },2600); }
 appui(btnMonter,monterEchelle);
 // ouverture / fermeture d'un jeu par-dessus Orleville (Orleville se met en pause derrière)
-function ouvreJeu(src){ fatyVu=echVu=false; btnFaty.style.display=flecheF.style.display=btnMonter.style.display=flecheE.style.display='none'; dir=dirY=0;
+function ouvreJeu(src){ fatyVu=echVu=false; btnFaty.style.display=flecheF.style.display=btnMonter.style.display=flecheE.style.display='none'; try{ btnKarine.style.display=flecheK.style.display='none'; karVu=false; }catch(_){} dir=dirY=0;
   musiqueAvantFaty=(()=>{ try{ return MUSIC.isOn(); }catch(e){ return false; } })(); try{ MUSIC.stop(); }catch(e){}
   window.ORL_PAUSE=true; rudy.style.visibility=ombreR.style.visibility='hidden';
   ['joy','zoneJoy','actions','snd'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility='hidden'; });
@@ -729,6 +734,27 @@ function revientJeu(x){ fermeFaty(); enJeuEch=false; window.ORL_PAUSE=false; rx=
 addEventListener('message',e=>{ const t=e.data&&e.data.type; if(!t||t.indexOf('piegefatal:')!==0) return;
   if(t==='piegefatal:gagne'){ try{ localStorage.setItem('piegefatal_gagne','1'); }catch(_){} revientJeu(ECH_X); return; }   // Rudy est redescendu : devant l'échelle
   if(t==='piegefatal:ko'){ iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){} remetShinato();          // tout est fini (vidéo + Mathis) : devant l'hôpital de Vaviel
+    try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} return; }
+});
+
+/* ---------- Chez Karine : la porte de la maison à droite du Limousin (flèche jaune + CHEZ KARINE) ---------- */
+const KAR_X=4034, KAR_ZONE=34;
+const flecheK=document.getElementById('flecheK'), btnKarine=document.getElementById('btnKarine');
+let karVu=false, enJeuKar=false;
+function devantKarine(){ return pret&&!menu&&!enJeuFaty&&!enJeuEch&&!enJeuKar&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-KAR_X)<KAR_ZONE; }
+function majKarine(h){ const ok=devantKarine();
+  if(ok!==karVu){ karVu=ok; btnKarine.style.display=flecheK.style.display=ok?'block':'none'; }
+  if(ok){ const fh=h*0.38, bob=Math.sin(performance.now()/1000*7)*h*0.03;
+    flecheK.style.width=(fh*140/180*scale)+'px'; flecheK.style.height=(fh*scale)+'px';
+    flecheK.style.left=((rx-camX)*scale)+'px'; flecheK.style.top=((ry-h*1.12-fh+bob)*scale)+'px'; } }
+function ouvreKarine(){ if(!devantKarine()) return; karVu=false; btnKarine.style.display=flecheK.style.display='none';
+  enJeuKar=true; ouvreJeu('/assets/shinato/jeux/chez-karine.html'); }
+appui(btnKarine,ouvreKarine);
+addEventListener('message',e=>{ const t=e.data&&e.data.type; if(!t||t.indexOf('chezkarine:')!==0) return;
+  const gain=n=>{ try{ (window.top.argentGain||window.parent.argentGain)(n); }catch(_){} };
+  if(t==='chezkarine:gagne'){ gain(7000); try{ localStorage.setItem('chezkarine_gagne','1'); }catch(_){} return; }   // Karine battue : +7000 €, et le Carré Bleu peut s'ouvrir
+  if(t==='chezkarine:sortie'){ enJeuKar=false; revientJeu(KAR_X); return; }                                         // SORTIE : Rudy ressort devant la porte
+  if(t==='chezkarine:ko'){ gain(-10000); iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){} remetShinato();   // K.O. (après la vidéo) : -10000 €, devant l'hôpital de Vaviel
     try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} return; }
 });
 majBoutons();

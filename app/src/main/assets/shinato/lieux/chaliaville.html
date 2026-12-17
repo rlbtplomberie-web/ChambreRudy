@@ -593,7 +593,7 @@ addEventListener('message',e=>{
 const CARRE_X=4010, CARRE_Y=505, ZONE_CB=[3955,4065];
 const carreE=document.getElementById('carreE'), carreJeu=document.getElementById('carreJeu');
 var enCarre=false; let carreMusique=false;
-function carreOuvert(){ try{ return ['mitsuda_usine_gagnee','rembourg_chateau_gagne','foret_gagnee'].every(k=>localStorage.getItem(k)==='1'); }catch(e){ return false; } }
+function carreOuvert(){ try{ return ['mitsuda_usine_gagnee','rembourg_chateau_gagne','foret_gagnee','chezkarine_gagne'].every(k=>localStorage.getItem(k)==='1'); }catch(e){ return false; } }
 function devantCarre(){ return !menu&&!enScene&&!enCarre&&P.niv==='haut'&&P.x>ZONE_CB[0]&&P.x<ZONE_CB[1]&&carreOuvert(); }
 appui(carreE,()=>{ if(enScene||enCarre)return;
   enScene=true; jstop(); clav={}; courir=false; carreE.style.display='none'; fE.style.display='none';
