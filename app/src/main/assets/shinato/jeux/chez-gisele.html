@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
+<script src="/assets/shinato/garde-tactile.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Chez Gisèle</title>
 <style>
@@ -757,6 +758,7 @@ function start(){buildMap();R.x=300;R.y=668;R.face=1;EN.x=1985;EN.y=668;EN.face=
 <div id="sortB">SORTIR</div>
 <script>
 /* ===== Orleville : +4000 € si Gisèle est battue, SORTIR tout à gauche après la victoire ; K.O. : la vidéo en entier puis devant l'hôpital de Vaviel (-3000 €) ===== */
+addEventListener('touchstart',()=>{try{window.focus();}catch(e){}},{capture:true,passive:true});   // au 1er toucher, le jeu reprend la main (sur le téléphone, le cadre peut ne pas avoir le focus)
 const DANS_SHINATO=window.parent!==window;
 const SENT={};function shinatoMsg(t){if(!DANS_SHINATO||SENT[t])return;SENT[t]=1;try{window.parent.postMessage({type:t},'*');}catch(e){}}
 const VIDSRC={kovid:'/assets/shinato/m/gisele_ko.mp4'};

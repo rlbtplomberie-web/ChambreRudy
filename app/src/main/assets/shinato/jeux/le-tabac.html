@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="fr"><head><meta charset="utf-8">
+<script src="/assets/shinato/garde-tactile.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Le Tabac</title>
 <style>
 html,body{margin:0;height:100%;background:#0b0806;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui,sans-serif}
@@ -1092,6 +1093,7 @@ Promise.all(Object.keys(SRC).map(k=>new Promise((ok,no)=>{const i=new Image();i.
 <div id="sortB">SORTIR</div>
 <script>
 /* ===== Orleville : après la victoire, SORTIR devant la porte de gauche (+5000 €) ; K.O. : la vidéo en entier puis devant l'hôpital de Vaviel (-4000 €) ===== */
+addEventListener('touchstart',()=>{try{window.focus();}catch(e){}},{capture:true,passive:true});   // au 1er toucher, le jeu reprend la main (sur le téléphone, le cadre peut ne pas avoir le focus)
 const DANS_SHINATO=window.parent!==window;
 const SENT={};function shinatoMsg(t){if(!DANS_SHINATO||SENT[t])return;SENT[t]=1;try{window.parent.postMessage({type:t},'*');}catch(e){}}
 // les deux vidéos sont dans /assets/shinato/m/ ; elles sont chargées en entier en mémoire à l'avance (elles ne se figent pas et vont jusqu'au bout)
