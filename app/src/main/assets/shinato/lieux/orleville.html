@@ -49,6 +49,15 @@ canvas{position:absolute;left:0;top:0;display:block}
 #flecheL{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px rgba(255,220,40,.95)) drop-shadow(0 0 4px rgba(255,240,150,.9));will-change:left,top}
 #btnLelania{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
 #btnLelania:active{transform:translateX(-50%) scale(.94)}
+#btnParlerRose{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnParlerRose:active{transform:translateX(-50%) scale(.94)}
+#bulleF{position:fixed;left:0;top:0;z-index:42;display:none;transform:translate(-50%,-100%);max-width:min(44vw,420px);padding:1.8vmin 2.6vmin;background:#fff;color:#111;border:3px solid #111;border-radius:22px;font:800 clamp(13px,3vmin,22px)/1.25 'Comic Sans MS','Comic Neue','Arial Rounded MT Bold',Arial,sans-serif;text-align:center;box-shadow:4px 4px 0 rgba(0,0,0,.35);pointer-events:none}
+#bulleF:after{content:'';position:absolute;left:50%;bottom:-16px;margin-left:-10px;border-width:16px 10px 0;border-style:solid;border-color:#111 transparent transparent}
+#tapRose{position:fixed;inset:0;z-index:43;display:none}
+#choixRose{position:fixed;left:50%;bottom:9vmin;transform:translateX(-50%);z-index:44;display:none;gap:4vmin}
+#choixRose .btn{min-width:0;padding:2.4vmin 4vmin}
+#vidRose{position:fixed;inset:0;z-index:80;display:none;background:#000}
+#vidRose video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #bulleR{position:fixed;left:0;top:0;z-index:42;display:none;transform:translate(-50%,-100%);max-width:min(44vw,420px);padding:1.8vmin 2.6vmin;background:#fff;color:#111;border:3px solid #111;border-radius:22px;font:800 clamp(13px,3vmin,22px)/1.25 'Comic Sans MS','Comic Neue','Arial Rounded MT Bold',Arial,sans-serif;text-align:center;box-shadow:4px 4px 0 rgba(0,0,0,.35);pointer-events:none}
 #bulleR:after{content:'';position:absolute;left:50%;bottom:-16px;margin-left:-10px;border-width:16px 10px 0;border-style:solid;border-color:#111 transparent transparent}
 #jeuFaty{position:fixed;inset:0;z-index:70;display:none;background:#000}
@@ -86,6 +95,11 @@ canvas{position:absolute;left:0;top:0;display:block}
 <svg id="flecheL" viewBox="0 0 140 180" width="60" height="77"><path d="M70 32 L116 82 L90 82 L90 148 L50 148 L50 82 L24 82 Z" fill="#ffe400" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/></svg>
 <div class="btn" id="btnLelania">ENTRER</div>
 <div id="bulleR"></div>
+<div class="btn" id="btnParlerRose">PARLER</div>
+<div id="bulleF"></div>
+<div id="tapRose"></div>
+<div id="choixRose"><div class="btn" id="btnRoseLaisser">LA LAISSER TRANQUILLE</div><div class="btn" id="btnRoseInsister">INSISTER</div></div>
+<div id="vidRose"><video playsinline preload="auto"></video></div>
 <div id="jeuFaty"></div>
 <div id="zoneJoy"></div><div id="joy"><div id="stick"></div></div>
 <div id="actions"><div class="btn" id="btnFumer">FUMER</div><div class="btn off" id="btnJeter">JETER</div></div>
@@ -643,7 +657,7 @@ window.ORL_TICK=function(dt){
       if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
     poseRudy(jeu[Math.min(f,jeu.length-1)]);
   }
-  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h);
+  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h); majRose(h);
   // à chaque bout de la ville : « Où voulez-vous aller ? » (seulement après en être un peu reparti)
   if(rx>460) armeG=true; if(rx<PW-260) armeD=true;
   if(!menu&&armeG&&rx<=60){ armeG=false; montreMenu(); }
@@ -880,6 +894,38 @@ addEventListener('message',e=>{ const t=e.data&&e.data.type; if(!t||t.indexOf('l
   if(t==='lelania:ko'){ gain(-7000); iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){} remetShinato();   // K.O. (après la vidéo) : -7000 €, devant l'hôpital de Vaviel
     try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} return; }
 });
+/* ---------- La femme en rose : PARLER -> bulles manga (au-dessus des têtes, sans cacher les visages) -> LA LAISSER TRANQUILLE / INSISTER (vidéo, puis devant l'hôpital de Vaviel) ---------- */
+const btnParlerRose=document.getElementById('btnParlerRose'), bulleF=document.getElementById('bulleF'), tapRose=document.getElementById('tapRose'), choixRose=document.getElementById('choixRose'), vidRose=document.getElementById('vidRose');
+const VID_ROSE='/assets/shinato/m/orleville_femme_rose.mp4';
+let roseVu=false, roseTalk=false, roseEtape=-1, roseT=null, roseBlob=null;
+const ROSE_DIAL=[['F',"Tu vois pas que je suis occupée ?",5],['R',"Désolé, je voulais juste vous poser une question.",3],['F',"T'es sourd ou quoi ? Dégage !",7]];
+(function(){ const _u=PINK.update; PINK.update=function(dt){ if(roseTalk){ this.dir=rx<this.x?-1:1; this.cur=this.talkF||3; return; } if(this.cool>0) this.cool-=dt; _u.call(this,dt); }; })();
+function devantRose(){ return pret&&!menu&&!roseTalk&&!(PINK.cool>0)&&!enJeuFaty&&!enJeuEch&&!enJeuKar&&!enJeuGis&&!enJeuTab&&!enJeuAme&&!enJeuBib&&!enJeuLel&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-PINK.x)<80; }
+function majRose(h){ const ok=devantRose();
+  if(ok!==roseVu){ roseVu=ok; btnParlerRose.style.display=ok?'block':'none'; }
+  if(roseTalk){ bulleR.style.left=((rx-camX)*scale)+'px'; bulleR.style.top=((ry-h*1.1)*scale)+'px';
+    bulleF.style.left=((PINK.x-camX)*scale)+'px'; bulleF.style.top=((PINK.y-h*1.12)*scale)+'px'; } }
+function controlesRose(vis){ ['joy','zoneJoy','actions'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility=vis?'':'hidden'; }); }
+function roseSuite(){ clearTimeout(roseT); roseEtape++;
+  bulleR.style.display=bulleF.style.display='none';
+  if(roseEtape>=ROSE_DIAL.length){ tapRose.style.display='none'; PINK.talkF=5; choixRose.style.display='flex'; return; }   // les deux choix
+  const [qui,txt,img]=ROSE_DIAL[roseEtape];
+  if(qui==='F'){ PINK.talkF=img; bulleF.textContent=txt; bulleF.style.display='block'; } else { bulleR.textContent=txt; bulleR.style.display='block'; }
+  roseT=setTimeout(roseSuite,3200); }
+function parlerRose(){ if(!devantRose()) return; roseVu=false; btnParlerRose.style.display='none';
+  roseTalk=true; bulleOn=true; dir=dirY=0; etat='repos'; f=0; phase=0; sens=PINK.x>rx?1:-1; controlesRose(false);
+  if(!roseBlob) fetch(VID_ROSE).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>{ roseBlob=URL.createObjectURL(b); }).catch(()=>{});   // la vidéo se charge en entier pendant la discussion
+  roseEtape=-1; tapRose.style.display='block'; roseSuite(); }
+function finRose(){ clearTimeout(roseT); roseTalk=false; bulleOn=false; tapRose.style.display=choixRose.style.display=bulleR.style.display=bulleF.style.display='none'; controlesRose(true); }
+function laisserRose(){ if(choixRose.style.display!=='flex') return; finRose(); PINK.cool=5; PINK.state='walk'; PINK.stateT=0; }   // il ne se passe rien
+function insisterRose(){ if(choixRose.style.display!=='flex') return; finRose(); btnParlerRose.style.display='none'; menu=true;
+  iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){}
+  const v=vidRose.querySelector('video'); let fini=false;
+  const apres=()=>{ if(fini) return; fini=true; try{ v.pause(); }catch(_){} remetShinato();   // la vidéo est finie : devant l'hôpital de Vaviel
+    try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} };
+  v.onended=apres; v.onerror=apres; v.src=roseBlob||VID_ROSE; vidRose.style.display='block';
+  const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
+appui(btnParlerRose,parlerRose); appui(tapRose,roseSuite); appui(document.getElementById('btnRoseLaisser'),laisserRose); appui(document.getElementById('btnRoseInsister'),insisterRose);
 majBoutons();
 window.ORL_PRET=function(){ camR=0; camX=0; pret=true; poseRudy(RIMG.fumer[0]); rudy.style.visibility=ombreR.style.visibility='visible'; RudyFumeur.fumee(rudy); };
 if(window.__ORL_LANCE) ORL_PRET();
