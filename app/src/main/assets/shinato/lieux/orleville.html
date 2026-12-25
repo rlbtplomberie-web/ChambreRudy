@@ -46,6 +46,9 @@ canvas{position:absolute;left:0;top:0;display:block}
 #flecheB{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px rgba(255,220,40,.95)) drop-shadow(0 0 4px rgba(255,240,150,.9));will-change:left,top}
 #btnBiblio{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
 #btnBiblio:active{transform:translateX(-50%) scale(.94)}
+#flecheL{position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translateX(-50%);filter:drop-shadow(0 0 10px rgba(255,220,40,.95)) drop-shadow(0 0 4px rgba(255,240,150,.9));will-change:left,top}
+#btnLelania{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnLelania:active{transform:translateX(-50%) scale(.94)}
 #bulleR{position:fixed;left:0;top:0;z-index:42;display:none;transform:translate(-50%,-100%);max-width:min(44vw,420px);padding:1.8vmin 2.6vmin;background:#fff;color:#111;border:3px solid #111;border-radius:22px;font:800 clamp(13px,3vmin,22px)/1.25 'Comic Sans MS','Comic Neue','Arial Rounded MT Bold',Arial,sans-serif;text-align:center;box-shadow:4px 4px 0 rgba(0,0,0,.35);pointer-events:none}
 #bulleR:after{content:'';position:absolute;left:50%;bottom:-16px;margin-left:-10px;border-width:16px 10px 0;border-style:solid;border-color:#111 transparent transparent}
 #jeuFaty{position:fixed;inset:0;z-index:70;display:none;background:#000}
@@ -80,6 +83,8 @@ canvas{position:absolute;left:0;top:0;display:block}
 <div class="btn" id="btnAmeline">CHEZ AMELINE</div>
 <svg id="flecheB" viewBox="0 0 140 180" width="60" height="77"><path d="M70 32 L116 82 L90 82 L90 148 L50 148 L50 82 L24 82 Z" fill="#ffe400" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/></svg>
 <div class="btn" id="btnBiblio">ENTRER</div>
+<svg id="flecheL" viewBox="0 0 140 180" width="60" height="77"><path d="M70 32 L116 82 L90 82 L90 148 L50 148 L50 82 L24 82 Z" fill="#ffe400" stroke="#fff6a8" stroke-width="5" stroke-linejoin="round"/></svg>
+<div class="btn" id="btnLelania">ENTRER</div>
 <div id="bulleR"></div>
 <div id="jeuFaty"></div>
 <div id="zoneJoy"></div><div id="joy"><div id="stick"></div></div>
@@ -638,7 +643,7 @@ window.ORL_TICK=function(dt){
       if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
     poseRudy(jeu[Math.min(f,jeu.length-1)]);
   }
-  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h);
+  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h);
   // à chaque bout de la ville : « Où voulez-vous aller ? » (seulement après en être un peu reparti)
   if(rx>460) armeG=true; if(rx<PW-260) armeD=true;
   if(!menu&&armeG&&rx<=60){ armeG=false; montreMenu(); }
@@ -854,6 +859,25 @@ addEventListener('message',e=>{ const t=e.data&&e.data.type; if(!t||t.indexOf('l
   if(t==='labibliotheque:gagne'){ gain(7000); try{ localStorage.setItem('labibliotheque_gagne','1'); }catch(_){} return; }   // Kadel battue : +7000 €
   if(t==='labibliotheque:sortie'){ enJeuBib=false; revientJeu(BIB_X); return; }                                               // SORTIR : Rudy ressort devant la porte
   if(t==='labibliotheque:ko'){ gain(-5000); iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){} remetShinato();   // K.O. (après la vidéo) : -5000 €, devant l'hôpital de Vaviel
+    try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} return; }
+});
+/* ---------- Lelania : la porte de la maison juste après le grand immeuble à l'échelle (flèche jaune + ENTRER) ---------- */
+const LEL_X=5203, LEL_ZONE=34;
+const flecheL=document.getElementById('flecheL'), btnLelania=document.getElementById('btnLelania');
+let lelVu=false, enJeuLel=false;
+function devantLelania(){ return pret&&!menu&&!enJeuFaty&&!enJeuEch&&!enJeuKar&&!enJeuGis&&!enJeuTab&&!enJeuAme&&!enJeuBib&&!enJeuLel&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-LEL_X)<LEL_ZONE; }
+function majLelania(h){ const ok=devantLelania();
+  if(ok!==lelVu){ lelVu=ok; btnLelania.style.display=flecheL.style.display=ok?'block':'none'; }
+  if(ok){ const fh=h*0.38, bob=Math.sin(performance.now()/1000*7)*h*0.03;
+    flecheL.style.width=(fh*140/180*scale)+'px'; flecheL.style.height=(fh*scale)+'px';
+    flecheL.style.left=((rx-camX)*scale)+'px'; flecheL.style.top=((ry-h*1.12-fh+bob)*scale)+'px'; } }
+function ouvreLelania(){ if(!devantLelania()) return; lelVu=false; btnLelania.style.display=flecheL.style.display='none';
+  enJeuLel=true; ouvreJeu('/assets/shinato/jeux/lelania.html'); }
+appui(btnLelania,ouvreLelania);
+addEventListener('message',e=>{ const t=e.data&&e.data.type; if(!t||t.indexOf('lelania:')!==0) return;
+  const gain=n=>{ try{ (window.top.argentGain||window.parent.argentGain)(n); }catch(_){} };
+  if(t==='lelania:sortie'){ gain(7000); try{ localStorage.setItem('lelania_gagne','1'); }catch(_){} enJeuLel=false; revientJeu(LEL_X); return; }   // SORTIR (Lelania battue) : +7000 €, Rudy ressort devant la porte
+  if(t==='lelania:ko'){ gain(-7000); iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){} remetShinato();   // K.O. (après la vidéo) : -7000 €, devant l'hôpital de Vaviel
     try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} return; }
 });
 majBoutons();
