@@ -959,10 +959,10 @@ function parlerTel(){ if(!devantTel()) return; telVu=false; btnParlerTel.style.d
 function finTel(){ clearTimeout(telT); telTalk=false; bulleOn=false; telFinT=performance.now()+600; tapRose.style.display=choixTel.style.display=bulleR.style.display=bulleF.style.display='none'; controlesRose(true); bullesNormales(); }
 function partirTel(){ if(choixTel.style.display!=='flex') return; choixTel.style.display='none'; tapRose.style.display='block'; lanceTel([['F',"Bon d'accord, je te laisse tranquille."]],false); }   // puis il ne se passe rien
 function ecouterTel(){ if(choixTel.style.display!=='flex') return; finTel(); btnParlerTel.style.display='none'; menu=true; controlesRose(false);
-  const musique=(()=>{ try{ return MUSIC.running(); }catch(_){ return false; } })(); try{ MUSIC.stop(); }catch(_){}
+  iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){}
   const v=vidRose.querySelector('video'); let fini=false;
-  const apres=()=>{ if(fini) return; fini=true; try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(_){} vidRose.style.display='none';   // la vidéo est finie : retour dans Orleville
-    menu=false; controlesRose(true); telFinT=performance.now()+600; if(musique){ try{ MUSIC.turnOn(); }catch(_){} } };
+  const apres=()=>{ if(fini) return; fini=true; try{ v.pause(); }catch(_){} remetShinato();   // la vidéo est finie : devant l'hôpital de Vaviel
+    try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} };
   v.onended=apres; v.onerror=apres; v.src=telBlob||VID_TEL; vidRose.style.display='block';
   const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
 appui(btnParlerTel,parlerTel); appui(document.getElementById('btnTelEcouter'),ecouterTel); appui(document.getElementById('btnTelPartir'),partirTel);
