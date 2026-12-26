@@ -58,6 +58,8 @@ canvas{position:absolute;left:0;top:0;display:block}
 #choixRose .btn{min-width:0;padding:2.4vmin 4vmin}
 #btnParlerTel{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
 #btnParlerTel:active{transform:translateX(-50%) scale(.94)}
+#btnParlerSmk{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnParlerSmk:active{transform:translateX(-50%) scale(.94)}
 #choixTel{position:fixed;left:50%;bottom:9vmin;transform:translateX(-50%);z-index:44;display:none;gap:4vmin}
 #choixTel .btn{min-width:0;padding:2.4vmin 4vmin}
 #vidRose{position:fixed;inset:0;z-index:80;display:none;background:#000}
@@ -104,6 +106,7 @@ canvas{position:absolute;left:0;top:0;display:block}
 <div id="tapRose"></div>
 <div id="choixRose"><div class="btn" id="btnRoseLaisser">LA LAISSER TRANQUILLE</div><div class="btn" id="btnRoseInsister">INSISTER</div></div>
 <div class="btn" id="btnParlerTel">PARLER</div>
+<div class="btn" id="btnParlerSmk">PARLER</div>
 <div id="choixTel"><div class="btn" id="btnTelEcouter">L'ÉCOUTER</div><div class="btn" id="btnTelPartir">PARTIR</div></div>
 <div id="vidRose"><video playsinline preload="auto"></video></div>
 <div id="jeuFaty"></div>
@@ -663,7 +666,7 @@ window.ORL_TICK=function(dt){
       if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
     poseRudy(jeu[Math.min(f,jeu.length-1)]);
   }
-  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h); majRose(h); majTel(h);
+  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h); majRose(h); majTel(h); majSmk(h);
   // à chaque bout de la ville : « Où voulez-vous aller ? » (seulement après en être un peu reparti)
   if(rx>460) armeG=true; if(rx<PW-260) armeD=true;
   if(!menu&&armeG&&rx<=60){ armeG=false; montreMenu(); }
@@ -966,6 +969,23 @@ function ecouterTel(){ if(choixTel.style.display!=='flex') return; finTel(); btn
   v.onended=apres; v.onerror=apres; v.src=telBlob||VID_TEL; vidRose.style.display='block';
   const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
 appui(btnParlerTel,parlerTel); appui(document.getElementById('btnTelEcouter'),ecouterTel); appui(document.getElementById('btnTelPartir'),partirTel);
+/* ---------- L'homme qui fume (lampadaire du Bar Tabac) : PARLER -> sa vidéo, puis on reste dans Orleville ; on peut lui reparler quand on veut ---------- */
+const btnParlerSmk=document.getElementById('btnParlerSmk');
+const VID_SMK='/assets/shinato/m/orleville_homme_fumeur.mp4';
+let smkVu=false, smkBlob=null, smkFinT=0;
+function smkX(){ const f0=META.smoker[0]; return 460+(f0.ax-f0.lx)*SMK.s; }
+function devantSmk(){ return pret&&!menu&&!telTalk&&!roseTalk&&performance.now()>smkFinT&&!enJeuFaty&&!enJeuEch&&!enJeuKar&&!enJeuGis&&!enJeuTab&&!enJeuAme&&!enJeuBib&&!enJeuLel&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-smkX())<80; }
+function majSmk(h){ const ok=devantSmk();
+  if(ok&&!smkBlob){ smkBlob='…'; fetch(VID_SMK).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>{ smkBlob=URL.createObjectURL(b); }).catch(()=>{ smkBlob=null; }); }   // la vidéo se charge quand on s'approche
+  if(ok!==smkVu){ smkVu=ok; btnParlerSmk.style.display=ok?'block':'none'; } }
+function parlerSmk(){ if(!devantSmk()) return; smkVu=false; btnParlerSmk.style.display='none'; menu=true; dir=dirY=0; etat='repos'; controlesRose(false);
+  const musique=(()=>{ try{ return MUSIC.running(); }catch(_){ return false; } })(); try{ MUSIC.stop(); }catch(_){}
+  const v=vidRose.querySelector('video'); let fini=false;
+  const apres=()=>{ if(fini) return; fini=true; try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(_){} vidRose.style.display='none';   // la vidéo est finie : on reste ici
+    menu=false; controlesRose(true); smkFinT=performance.now()+600; if(musique){ try{ MUSIC.turnOn(); }catch(_){} } };
+  v.onended=apres; v.onerror=apres; v.src=(smkBlob&&smkBlob!=='…')?smkBlob:VID_SMK; vidRose.style.display='block';
+  const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
+appui(btnParlerSmk,parlerSmk);
 majBoutons();
 window.ORL_PRET=function(){ camR=0; camX=0; pret=true; poseRudy(RIMG.fumer[0]); rudy.style.visibility=ombreR.style.visibility='visible'; RudyFumeur.fumee(rudy); };
 if(window.__ORL_LANCE) ORL_PRET();
