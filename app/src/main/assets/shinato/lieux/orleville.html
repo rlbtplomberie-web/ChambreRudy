@@ -60,6 +60,10 @@ canvas{position:absolute;left:0;top:0;display:block}
 #btnParlerTel:active{transform:translateX(-50%) scale(.94)}
 #btnParlerSmk{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
 #btnParlerSmk:active{transform:translateX(-50%) scale(.94)}
+#btnParlerJog{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnParlerJog:active{transform:translateX(-50%) scale(.94)}
+#choixJog{position:fixed;left:50%;bottom:9vmin;transform:translateX(-50%);z-index:44;display:none;gap:4vmin}
+#choixJog .btn{min-width:0;padding:2.4vmin 4vmin}
 #choixTel{position:fixed;left:50%;bottom:9vmin;transform:translateX(-50%);z-index:44;display:none;gap:4vmin}
 #choixTel .btn{min-width:0;padding:2.4vmin 4vmin}
 #vidRose{position:fixed;inset:0;z-index:80;display:none;background:#000}
@@ -107,6 +111,8 @@ canvas{position:absolute;left:0;top:0;display:block}
 <div id="choixRose"><div class="btn" id="btnRoseLaisser">LA LAISSER TRANQUILLE</div><div class="btn" id="btnRoseInsister">INSISTER</div></div>
 <div class="btn" id="btnParlerTel">PARLER</div>
 <div class="btn" id="btnParlerSmk">PARLER</div>
+<div class="btn" id="btnParlerJog">PARLER</div>
+<div id="choixJog"><div class="btn" id="btnJogPartir">PARTIR</div><div class="btn" id="btnJogInsister">INSISTER</div></div>
 <div id="choixTel"><div class="btn" id="btnTelEcouter">L'ÉCOUTER</div><div class="btn" id="btnTelPartir">PARTIR</div></div>
 <div id="vidRose"><video playsinline preload="auto"></video></div>
 <div id="jeuFaty"></div>
@@ -666,7 +672,7 @@ window.ORL_TICK=function(dt){
       if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
     poseRudy(jeu[Math.min(f,jeu.length-1)]);
   }
-  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h); majRose(h); majTel(h); majSmk(h);
+  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h); majRose(h); majTel(h); majSmk(h); majJog(h);
   // à chaque bout de la ville : « Où voulez-vous aller ? » (seulement après en être un peu reparti)
   if(rx>460) armeG=true; if(rx<PW-260) armeD=true;
   if(!menu&&armeG&&rx<=60){ armeG=false; montreMenu(); }
@@ -937,7 +943,7 @@ function insisterRose(){ if(choixRose.style.display!=='flex') return; finRose();
     try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} };
   v.onended=apres; v.onerror=apres; v.src=roseBlob||VID_ROSE; vidRose.style.display='block';
   const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
-appui(btnParlerRose,parlerRose); appui(tapRose,()=>{ if(telTalk) telSuite(); else roseSuite(); }); appui(document.getElementById('btnRoseLaisser'),laisserRose); appui(document.getElementById('btnRoseInsister'),insisterRose);
+appui(btnParlerRose,parlerRose); appui(tapRose,()=>{ if(jogTalk) jogSuite(); else if(telTalk) telSuite(); else roseSuite(); }); appui(document.getElementById('btnRoseLaisser'),laisserRose); appui(document.getElementById('btnRoseInsister'),insisterRose);
 /* ---------- La femme au téléphone (corde à sauter, devant la fontaine) : PARLER -> bulles manga -> L'ÉCOUTER (vidéo) / PARTIR ; on peut lui reparler quand on veut ---------- */
 const btnParlerTel=document.getElementById('btnParlerTel'), choixTel=document.getElementById('choixTel');
 const VID_TEL='/assets/shinato/m/orleville_femme_telephone.mp4';
@@ -986,6 +992,45 @@ function parlerSmk(){ if(!devantSmk()) return; smkVu=false; btnParlerSmk.style.d
   v.onended=apres; v.onerror=apres; v.src=(smkBlob&&smkBlob!=='…')?smkBlob:VID_SMK; vidRose.style.display='block';
   const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
 appui(btnParlerSmk,parlerSmk);
+/* ---------- Les deux sportifs (joggeurs) : PARLER -> bulles manga -> PARTIR (rien) / INSISTER (vidéo, hôpital de Vaviel, -2000 €) ; on peut leur reparler quand on veut ---------- */
+const btnParlerJog=document.getElementById('btnParlerJog'), choixJog=document.getElementById('choixJog');
+const VID_JOG='/assets/shinato/m/orleville_sportifs.mp4';
+let jogVu=false, jogTalk=false, jogEtape=-1, jogT=null, jogBlob=null, jogDial=null, jogFinT=0, jogChoix=false, jogApres=null;
+const JOG_DIAL=[['R',"Excusez-moi de vous déranger pendant votre course, mais il paraît qu'il y a eu des problèmes dans les environs."],['F',"Et c'est quoi ton problème ?"],['H',"Oui, on a été attaqués."],['F',"Ne lui réponds pas !"],['R',"Mais pourquoi vous êtes si énervée, madame ?"],['F',"Qu'est-ce que tu n'as pas encore compris ? Dégage de là !"]];
+function jogCentre(){ return JOG.x+JOG.dir*60; }
+function jogQui(q){ return JOG.x+JOG.dir*(q==='H'?20:-25); }   // la femme derrière, l'homme blond devant
+(function(){ const _u=JOG.update; JOG.update=function(dt){
+  if(jogTalk){ this.stop=null; this.v=0; this.parle=true; return; }
+  if(this.attend){ if(Math.abs(rx-jogCentre())<220){ this.v=0; return; } this.attend=false; this.parle=false; this.v=30; }
+  _u.call(this,dt); };
+  const _d=JOG.draw; JOG.draw=function(){ if(this.parle){ const off=this.dir*60; shadow(this.x+off,this.y-1,105,0.55); cf(this,'jstop',4,this.x,this.y,this.ss,this.dir>0,0.15,true); return; } _d.call(this); }; })();
+function devantJog(){ return pret&&!menu&&!jogTalk&&!telTalk&&!roseTalk&&performance.now()>jogFinT&&!enJeuFaty&&!enJeuEch&&!enJeuKar&&!enJeuGis&&!enJeuTab&&!enJeuAme&&!enJeuBib&&!enJeuLel&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-jogCentre())<150; }
+function majJog(h){ const ok=devantJog();
+  if(ok!==jogVu){ jogVu=ok; btnParlerJog.style.display=ok?'block':'none'; }
+  if(jogTalk&&jogEtape>=0&&jogEtape<jogDial.length) placeBulles(h,jogQui(jogDial[jogEtape][0]),JOG.y-h*1.12); }
+function jogSuite(){ clearTimeout(jogT); jogEtape++;
+  bulleR.style.display=bulleF.style.display='none';
+  if(jogEtape>=jogDial.length){ tapRose.style.display='none'; if(jogChoix) choixJog.style.display='flex'; else if(jogApres) jogApres(); else finJog(); return; }
+  const [qui,txt]=jogDial[jogEtape];
+  if(qui==='R'){ bulleR.textContent=txt; bulleR.style.display='block'; } else { bulleF.textContent=txt; bulleF.style.display='block'; }
+  jogT=setTimeout(jogSuite,3400); }
+function lanceJog(dial,choix,apres){ jogDial=dial; jogChoix=choix; jogApres=apres||null; jogEtape=-1; tapRose.style.display='block'; jogSuite(); }
+function parlerJog(){ if(!devantJog()) return; jogVu=false; btnParlerJog.style.display='none';
+  jogTalk=true; bulleOn=true; dir=dirY=0; etat='repos'; f=0; phase=0; JOG.dir=rx>JOG.x?1:-1; sens=jogCentre()>rx?1:-1; controlesRose(false);
+  if(!jogBlob) fetch(VID_JOG).then(r=>{ if(!r.ok) throw 0; return r.blob(); }).then(b=>{ jogBlob=URL.createObjectURL(b); }).catch(()=>{});   // la vidéo se charge pendant la discussion
+  lanceJog(JOG_DIAL,true); }
+function finJog(){ clearTimeout(jogT); jogTalk=false; bulleOn=false; jogFinT=performance.now()+600; JOG.attend=true; tapRose.style.display=choixJog.style.display=bulleR.style.display=bulleF.style.display='none'; controlesRose(true); bullesNormales(); }
+function partirJog(){ if(choixJog.style.display!=='flex') return; finJog(); }   // il ne se passe rien
+function insisterJog(){ if(choixJog.style.display!=='flex') return; choixJog.style.display='none'; tapRose.style.display='block'; lanceJog([['F',"Tu l'auras voulu !"]],false,videoJog); }
+function videoJog(){ finJog(); btnParlerJog.style.display='none'; menu=true; controlesRose(false);
+  iciOrl=false; clearInterval(gardeMusique); try{ MUSIC.stop(); }catch(_){}
+  const v=vidRose.querySelector('video'); let fini=false;
+  const apres=()=>{ if(fini) return; fini=true; try{ v.pause(); }catch(_){}
+    try{ (window.top.argentGain||window.parent.argentGain)(-2000); }catch(_){}   // -2000 €
+    remetShinato(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} };   // devant l'hôpital de Vaviel
+  v.onended=apres; v.onerror=apres; v.src=jogBlob||VID_JOG; vidRose.style.display='block';
+  const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
+appui(btnParlerJog,parlerJog); appui(document.getElementById('btnJogPartir'),partirJog); appui(document.getElementById('btnJogInsister'),insisterJog);
 majBoutons();
 window.ORL_PRET=function(){ camR=0; camX=0; pret=true; poseRudy(RIMG.fumer[0]); rudy.style.visibility=ombreR.style.visibility='visible'; RudyFumeur.fumee(rudy); };
 if(window.__ORL_LANCE) ORL_PRET();
