@@ -2371,10 +2371,12 @@ window.addEventListener("message",function(e){
 #menuBoxe .choix{padding:3vmin 4vmin;border-radius:2.4vmin;cursor:pointer;font:900 clamp(15px,3.8vmin,30px)/1 Arial,sans-serif;letter-spacing:2px;color:#ffe27a;background:linear-gradient(rgba(12,12,14,.9),rgba(40,40,46,.9));border:2px solid rgba(255,226,122,.7)}
 #menuBoxe .annuler{margin-top:1vmin;color:#bbb;font:700 clamp(12px,3vmin,22px)/1 Arial,sans-serif;letter-spacing:2px;cursor:pointer;padding:2vmin}
 #olivia{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;display:none}
+#proprio{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;display:none}
 </style>
 <div id="menuBoxe" class="menuJeuRue"><div class="carte"><h2>LE MUR « RUDY »</h2><div class="ch">
  <div class="choix" id="choixPariboxe">PARIBOXE</div>
  <div class="choix" id="choixOlivia">LA SALLE D'OLIVIA</div>
+ <div class="choix" id="choixProprio">LE PROPRIÉTAIRE</div>
  <div class="annuler" id="boxeAnnuler">ANNULER</div>
 </div></div></div>
 <script>
@@ -2417,6 +2419,24 @@ window.addEventListener("message",function(e){
   }
  });
  window.FERMETURES.olivia=function(f){ vide(f); garde++; dedans=false; };
+ /* Le propriétaire (jeu HTML) : SORTIR devant la porte, avant ou après le combat -> retour ici ; pas d'argent, pas de vidéo, Rudy reste en vie */
+ var pDedans=false, pGarde=0;
+ window.appuiSur(document.getElementById("choixProprio"),function(){
+  ferme(); dir=0;
+  var f=document.getElementById("proprio");
+  if(!f){ f=document.createElement("iframe"); f.id="proprio"; f.setAttribute("allow","autoplay; fullscreen"); document.body.appendChild(f); }
+  window.fermeAutresCadres("proprio");
+  musique(false); window.pauseRue();
+  f.src="/assets/shinato/jeux/proprietaire.html"; f.style.pointerEvents="auto"; f.style.display="block"; pDedans=true;
+  var g=++pGarde;
+  (function veille(){ if(g!==pGarde||!pDedans) return; try{ if(window.RUDY_AUDIO&&!window.RUDY_AUDIO.paused) window.RUDY_AUDIO.pause(); }catch(err){} window.minuterieLibre(veille,400); })();
+  window.minuterieLibre(function(){ try{ f.focus(); }catch(err){} },300);
+ });
+ window.addEventListener("message",function(e){
+  if(!e.data) return; var f=document.getElementById("proprio"); if(!f||e.source!==f.contentWindow) return;
+  if(e.data.type==="proprietaire:sortie"){ vide(f); pGarde++; pDedans=false; dir=0; window.repriseRue(); musique(true); }   // Rudy est toujours devant le mur « RUDY »
+ });
+ window.FERMETURES.proprio=function(f){ vide(f); pGarde++; pDedans=false; };
 })();
 </script>
 <script>
