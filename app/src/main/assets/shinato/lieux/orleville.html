@@ -794,10 +794,11 @@ appui(btnMonter,monterEchelle);
 function ouvreJeu(src){ fatyVu=echVu=false; btnFaty.style.display=flecheF.style.display=btnMonter.style.display=flecheE.style.display='none'; try{ btnKarine.style.display=flecheK.style.display='none'; karVu=false; }catch(_){} dir=dirY=0;
   musiqueAvantFaty=(()=>{ try{ return MUSIC.isOn(); }catch(e){ return false; } })(); try{ MUSIC.stop(); }catch(e){}
   window.ORL_PAUSE=true; rudy.style.visibility=ombreR.style.visibility='hidden';
+  ['bgc','fx'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility='hidden'; });   // pendant un jeu, le décor d'Orleville (caché derrière) n'est plus affiché : le téléphone n'a que le jeu à faire tourner
   ['joy','zoneJoy','actions','snd'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility='hidden'; });
   const fr=document.createElement('iframe'); fr.setAttribute('allow','autoplay; fullscreen'); fr.src=src;
   jeuFaty.appendChild(fr); jeuFaty.style.display='block'; setTimeout(()=>{ try{ fr.focus(); }catch(e){} },300); }
-function revientJeu(x){ fermeFaty(); enJeuEch=false; window.ORL_PAUSE=false; rx=x; sens=1; etat='repos'; f=0; phase=0; dir=dirY=0;
+function revientJeu(x){ fermeFaty(); enJeuEch=false; window.ORL_PAUSE=false; ['bgc','fx'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility=''; }); rx=x; sens=1; etat='repos'; f=0; phase=0; dir=dirY=0;
   ['joy','zoneJoy','actions','snd'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.visibility=''; });
   rudy.style.visibility=ombreR.style.visibility='visible'; if(musiqueAvantFaty){ try{ MUSIC.turnOn(); }catch(_){} }
   try{ window.focus(); }catch(_){} }

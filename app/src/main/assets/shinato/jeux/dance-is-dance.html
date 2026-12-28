@@ -1596,8 +1596,10 @@ addEventListener('touchstart',()=>{try{window.focus();}catch(e){}},{capture:true
 const DANS_SHINATO=window.parent!==window;
 const SENT={};function shinatoMsg(t){if(!DANS_SHINATO||SENT[t])return;SENT[t]=1;try{window.parent.postMessage({type:t},'*');}catch(e){}}
 // les deux vidéos sont dans /assets/shinato/m/ ; elles sont chargées en entier en mémoire dès que possible (elles ne se figent pas et vont jusqu'au bout)
-vidPrep=function(k){k=k||'intro';if(VU[k]||!VIDS[k])return;VU[k]=VIDS[k];};
-for(const k in VIDS){fetch(VIDS[k]).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>{const v=document.getElementById('vidv');if(!(VID.on&&v&&v.getAttribute('src')===VU[k]))VU[k]=URL.createObjectURL(b);}).catch(()=>{});}
+// pour ne pas alourdir le téléphone pendant le combat : chaque vidéo n'est chargée en mémoire que juste avant d'être jouée (l'histoire au début, le K.O. au début de la prise finale)
+const VCH={};function vidCharge(k){if(VCH[k]||!VIDS[k])return;VCH[k]=1;fetch(VIDS[k]).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>{const v=document.getElementById('vidv');if(!(VID.on&&v&&v.getAttribute('src')===VU[k]))VU[k]=URL.createObjectURL(b);}).catch(()=>{});}
+vidPrep=function(k){k=k||'intro';if(!VIDS[k])return;vidCharge(k);if(!VU[k])VU[k]=VIDS[k];};
+vidCharge('story');
 // K.O. : dès que la vidéo est finie (écran RUDY A PERDU), Orleville emmène Rudy devant l'hôpital de Vaviel
 (function(){const fb=document.getElementById('fin');if(!fb||!DANS_SHINATO)return;
   new MutationObserver(()=>{if(fb.style.display==='flex'&&/PERDU|SUCCOMB/i.test(document.getElementById('finT').textContent||'')){fb.style.display='none';try{if(AC)AC.suspend();}catch(e){}shinatoMsg('dance:ko');}}).observe(fb,{attributes:true,attributeFilter:['style']});})();
