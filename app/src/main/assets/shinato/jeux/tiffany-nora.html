@@ -44,7 +44,7 @@ body.intro .fb,body.intro #joy,body.story .fb,body.cine .fb,body.cine #joy{displ
 <div id="choix"><button id="chR" type="button">RÉSISTER</button><button id="chS" type="button">SUCCOMBER</button></div>
 <div id="vid" style="display:none"><video id="vidv" playsinline webkit-playsinline preload="auto"></video><div id="vidp"><svg viewBox="0 0 100 100" width="84" height="84"><circle cx="50" cy="50" r="46" fill="rgba(0,0,0,.45)" stroke="#fff" stroke-width="4"/><path d="M40 28L74 50L40 72Z" fill="#fff"/></svg></div></div>
 <script>
-const VIDS={"k":"/assets/shinato/m/tiffany_nora_ko.mp4","h50":"/assets/shinato/m/tiffany_nora_prise.mp4"};
+const VIDS={"k":"/assets/shinato/m/tiffany_nora_ko.mp4","kn":"/assets/shinato/m/tiffany_nora_ko_nora.mp4","h50":"/assets/shinato/m/tiffany_nora_prise.mp4"};
 </script><script src="tiffany-nora-1.js"></script>
 <script src="tiffany-nora-2.js"></script>
 <script src="tiffany-nora-3.js"></script>
@@ -701,11 +701,12 @@ function cloneGrab(c){return false;}
 //            accélérée de 6 s (il ne peut pas s'échapper) -> le sang blanc se colle au mur -> vidéo K.O.
 // « hold » : Rudy est mort dans une prise où il devait s'échapper -> elle reste sur lui (elle rit) -> le sang blanc se colle -> « Tu es si faible, je vais en finir avec toi. » (SUIVANT)
 //            -> la même prise de face D accélérée de 6 s -> le sang blanc se colle -> vidéo K.O.
-const KO1={on:false,ph:'',t:0,kind:'',stage:1,bn:0,per:.1,dur:6,cb:null,fn:null,v:NF};
+const KO1={on:false,ph:'',t:0,kind:'',stage:1,bn:0,per:.1,dur:6,cb:null,fn:null,v:NF,nora:false};   // nora : c'est Nora qui l'a tué (vidéo directe « kn ») ; sinon Tiffany (l'histoire, la prise assise, puis la vidéo « k »)
+let KOBY='';   // qui a porté le coup qui l'a tué (« N » = Nora, « T » = Tiffany) ; vide = personne (ou une source de Tiffany)
 const SAYE={on:false,txt:'',t:0,hold:0,pop:0,done:false};   // (l'ancienne bulle de Rudy : plus utilisée dans ce jeu, gardée inactive pour vic.js)
 const KOL1="Tu me fais pitié… Je vais tout te prendre, et te tuer ensuite.";   // quand elle le tue : cette réplique, puis la prise F (6 s), le sang blanc, la vidéo
 const KOL2=KOL1;
-function ko1Reset(){KO1.on=false;KO1.ph='';KO1.t=0;KO1.kind='';KO1.stage=1;KO1.bn=0;KO1.cb=null;KO1.fn=null;SAYE.on=false;SAYE.done=false;E.kr=null;STORY.say=null;suivShow(false);}
+function ko1Reset(){KOBY='';KO1.nora=false;KO1.on=false;KO1.ph='';KO1.t=0;KO1.kind='';KO1.stage=1;KO1.bn=0;KO1.cb=null;KO1.fn=null;SAYE.on=false;SAYE.done=false;E.kr=null;STORY.say=null;suivShow(false);}
 function ko1Start(kind,v){
   if(KO1.on)return;
   KO1.on=true;KO1.kind=kind;KO1.t=0;KO1.stage=1;KO1.bn=0;KO1.cb=null;KO1.fn=null;SAYE.on=false;SAYE.done=false;KO1.v=v||NF;
@@ -756,7 +757,7 @@ function ko1Tick(dt){
     if(ko1Settled())ko1After();
   }
 }
-function ko1Video(){if(KO1.ph==='video'||KO1.ph==='end')return;KO1.ph='video';KO1.t=0;playVid('k',ko1End);}
+function ko1Video(){if(KO1.ph==='video'||KO1.ph==='end')return;KO1.ph='video';KO1.t=0;playVid(KO1.nora?'kn':'k',ko1End);}
 function ko1End(){KO1.ph='end';showFin('RUDY A PERDU');}
 // la prise accélérée est finie : K.O., le sang blanc gicle (appelé par updCali)
 function ko1Burst(){
@@ -1922,7 +1923,8 @@ function rudyPrend(d,tombe,dir,bas,proj,att){att=att||'T';d*=HS;const p=pz(R.y);
   const hx=R.x-dir*22*p,hy=R.y-(bas?170:265)*p;
   if(R.st==='guard'&&R.face===-dir){R.hp=Math.max(1,R.hp-d*.15);R.x+=dir*20*p;sfxHit(.5);etincelle(hx,hy+20*p,true);R.shake=.08;
     if(!proj){const k=att==='N'?'blN':'blT';R[k]=(R[k]||0)+1;if(R[k]>=3){R[k]=0;startWall(att);}}return true;}
-  R.hp=Math.max(0,R.hp-d);R.combo=0;R.queued=null;WAVE=null;R.chaud=5;etincelle(hx,hy);sfxHit(1);thump();buzz(35);R.shake=.2;
+  R.hp=Math.max(0,R.hp-d);if(R.hp<=0&&!KOBY&&att!=='C')KOBY=att==='N'?'N':'T';   // le coup fatal : qui l'a porté (le combo à deux le note lui-même : dcHit)
+  R.combo=0;R.queued=null;WAVE=null;R.chaud=5;etincelle(hx,hy);sfxHit(1);thump();buzz(35);R.shake=.2;
   if(proj)smokeHit(hx,hy,dir,p,false);else sangRouge(hx,hy,dir,p,tombe);
   R.face=-dir;E.nt=0;NR.nt=0;   // elles l'ont touché : la série de coups de Rudy est cassée
   if(att==='N'&&!proj)nHitC();   // un coup normal de Nora l'a touché : on compte (NHITS = la prise I)
@@ -2333,7 +2335,8 @@ function* epilogue(){   // après l'évasion : elles reviennent, Rudy est debout
 // =============== LA DÉFAITE (Rudy K.O. par les coups ou dans une prise) ===============
 // Tiffany : « Je t'avais dit… » -> elle retire sa veste (planche U) pendant que Nora lui envoie sa casquette (Nt) -> « Ça te va mieux comme ça » -> « Maintenant c'est terminé pour toi » -> prise assise (K) de 6 s -> sang blanc -> vidéo -> RUDY A PERDU
 function koBegin(kind){if(KO1.on)return;
-  KO1.on=true;KO1.kind='scene';KO1.stage=2;KO1.ph='mine';KO1.t=0;KO1.cb=null;KO1.fn=null;KO1.sc=true;window.NOAI=true;vidPrep('k');
+  KO1.on=true;KO1.kind='scene';KO1.stage=2;KO1.ph='mine';KO1.t=0;KO1.cb=null;KO1.fn=null;KO1.sc=true;window.NOAI=true;
+  KO1.nora=koKiller(kind)==='N';vidPrep(KO1.nora?'kn':'k');   // Nora l'a tué : sa vidéo ; Tiffany l'a tué : l'ancienne vidéo K.O.
   STORY.gen=scDefeat(kind);STORY.wait=0;STORY.fn=null;STORY.say=null;STORY.par.length=0;}
 function ko1Tick(dt){
   if(!KO1.on)return;
@@ -2341,7 +2344,7 @@ function ko1Tick(dt){
   if(KO1.sc&&STORY.gen){runG('gen','wait','fn',dt);stPar(dt);if(KO1.sc&&!STORY.gen&&KO1.ph==='mine'){}}
   if(KO1.ph==='burst'){if(ko1Settled())ko1After();}
   else if(KO1.ph==='hold'){if(KO1.t>9&&!HX.on)ko1Fallback();}}
-function ko1Reset(){KO1.on=false;KO1.ph='';KO1.t=0;KO1.kind='';KO1.stage=1;KO1.bn=0;KO1.cb=null;KO1.fn=null;KO1.sc=false;SAYE.on=false;SAYE.done=false;E.kr=null;STORY.say=null;suivShow(false);}
+function ko1Reset(){KOBY='';KO1.nora=false;KO1.on=false;KO1.ph='';KO1.t=0;KO1.kind='';KO1.stage=1;KO1.bn=0;KO1.cb=null;KO1.fn=null;KO1.sc=false;SAYE.on=false;SAYE.done=false;E.kr=null;STORY.say=null;suivShow(false);}
 // la planche K.O. se termine (Rudy est mort dans la prise) : il reste couché, elles debout à côté
 function holdKOEnd(){const CV=HOLDS[HX.v],p=pz(E.y),sg=HX.mir?-1:1,who=CV.who||'T',ex=E.x,ey=E.y;
   hxEndKeep();HX.fl=.6;
@@ -2351,17 +2354,20 @@ function holdKOEnd(){const CV=HOLDS[HX.v],p=pz(E.y),sg=HX.mir?-1:1,who=CV.who||'
   if(who==='N'){NR.vis=true;NR.x=clampX(R.x+side*150*p);NR.y=ey;E.x=TS.x;E.y=TS.y;TS.on=false;}
   else{E.x=clampX(R.x+side*150*p);if(who==='TN'){NR.vis=true;NR.x=clampX(R.x-side*150*p);NR.y=ey;}}
   E.st='story';E.an=null;E.xf=null;E.inv=0;E.jy=0;E.f='w0';NR.st='story';NR.an=null;NR.inv=0;NR.f='Ng0';}
-// quand elle le tue : la vidéo se lance DIRECTEMENT (plus de dialogues, de veste ni de prise assise) ; false = l'ancienne histoire de la défaite, gardée plus bas
-const KO_DIRECT=true;
+// qui l'a tué : « N » = Nora (sa vidéo se lance DIRECTEMENT) ; sinon Tiffany (l'histoire de la défaite, la prise assise, puis l'ancienne vidéo K.O.)
+// coups : celui qui a porté le coup fatal (KOBY) ; prise : celle à qui la prise appartient (les prises à deux : celle qui l'a déclenchée, soit B et H_N pour Nora)
+function koKiller(kind){
+  if(kind==='hold'){const v=HX.v,CV=HOLDS[v],w=CV&&CV.who||'T';return w==='N'||(w==='TN'&&(v===H_B||v===H_N))?'N':'T';}
+  return KOBY==='N'?'N':'T';}
 function koDirect(){STORY.say=null;suivShow(false);ko1Video();}
 function* scDefeat(kind){
   STORY.camMode=null;
   if(kind==='hold'){yield 2.2;   // elle rit sur lui ; puis le sang blanc gicle et se COLLE (mur, sol) AVANT que la suite reprenne
     if(HX.on&&HX.ko&&FIN){caliBurst();KO1.bn=HX.bn;KO1.t=0;yield ()=>(ko1Settled()&&KO1.t>2.8)||KO1.t>5;}   // (on attend aussi la fin du son : 2,7 s ; 5 s au plus)
-    if(KO_DIRECT){yield .4;koDirect();return;}   // le sang blanc est collé : la vidéo se lance
+    if(KO1.nora){yield .4;koDirect();return;}   // le sang blanc est collé : la vidéo se lance
     holdKOEnd();yield .6;}
   else{
-    if(KO_DIRECT){yield ()=>FIN&&FIN.t>.6;koDirect();return;}   // mort sous les coups : il vient de tomber, la vidéo se lance tout de suite
+    if(KO1.nora){yield ()=>FIN&&FIN.t>.6;koDirect();return;}   // mort sous les coups : il vient de tomber, la vidéo se lance tout de suite
     yield ()=>FIN&&FIN.t>1.4;}
   // elles se relèvent si elles étaient à terre
   const eDn=['fall','down','ko','up'].includes(E.st),nDn=NR.on&&['fall','down','ko','up'].includes(NR.st)||NR.hp<=0;
@@ -2538,6 +2544,7 @@ function dcHit(who,o){const w=who==='T'?E:NR,c=w.c;if(FIN||!c)return;const p=pz(
   if(R.st==='hurt')R.inv=0;   // les deux coups d'un même passage le touchent tous les deux
   const b1=R.blT,b2=R.blN;R.blT=R.blN=-9;
   rudyPrend(c.d*DCF,!!o.tombe,w.face,o.bas,false,'C');
+  if(R.hp<=0&&!KOBY)KOBY=who==='N'?'N':'T';   // c'est elle qui a porté le coup fatal
   R.blT=b1;R.blN=b2;}
 function dcEnd(){
   if(!DC.on)return;DC.on=false;DC.ph='';DC.cd=rnd(9,14);
@@ -2579,7 +2586,7 @@ requestAnimationFrame(loop);
 addEventListener('touchstart',()=>{try{window.focus();}catch(e){}},{capture:true,passive:true});   // au 1er toucher, le jeu reprend la main (sur le téléphone, le cadre peut ne pas avoir le focus)
 const DANS_SHINATO=window.parent!==window;
 const SENT={};function shinatoMsg(t){if(!DANS_SHINATO||SENT[t])return;SENT[t]=1;try{window.parent.postMessage({type:t},'*');}catch(e){}}
-// les deux vidéos sont dans /assets/shinato/m/
+// les trois vidéos sont dans /assets/shinato/m/
 // pour ne pas alourdir le téléphone pendant le combat : chaque vidéo n'est chargée en mémoire que juste avant d'être jouée (la prise quand on approche de la moitié de sa vie, le K.O. au début de la prise finale)
 const VCH={};function vidCharge(k){if(VCH[k]||!VIDS[k])return;VCH[k]=1;fetch(VIDS[k]).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>{const v=document.getElementById('vidv');if(!(VID.on&&v&&v.getAttribute('src')===VU[k]))VU[k]=URL.createObjectURL(b);}).catch(()=>{});}
 vidPrep=function(k){k=k||'intro';if(!VIDS[k])return;vidCharge(k);if(!VU[k])VU[k]=VIDS[k];};
@@ -2598,13 +2605,14 @@ let EXITIMG=null;(function(){const c=document.createElement('canvas');c.width=14
 const PORTE_X=XL+110;
 function peutSortir(){return DANS_SHINATO&&BGAGNE&&!VIC.on&&!FIN&&!VID.on&&!HX.on&&!INTRO.on&&!JD.on&&R.hp>0&&R.vis!==false&&rFree()&&R.x<=PORTE_X;}
 const sortB=document.getElementById('sortB');let sortVu=false;
-const _frame=frame;frame=function(dt,t){_frame(dt,t);if(!VCH.h50&&E.hpMax&&(E.hp<E.hpMax*0.75||R.hp<R.hpMax*0.75))vidCharge('h50');if(!VCH.k&&R.hpMax&&R.hp<R.hpMax*0.4)vidCharge('k');const ok=peutSortir();if(ok!==sortVu){sortVu=ok;sortB.style.display=ok?'block':'none';}
+const _frame=frame;frame=function(dt,t){_frame(dt,t);if(!VCH.h50&&E.hpMax&&(E.hp<E.hpMax*0.75||R.hp<R.hpMax*0.75))vidCharge('h50');if(!VCH.k&&R.hpMax&&R.hp<R.hpMax*0.4){vidCharge('k');vidCharge('kn');}const ok=peutSortir();if(ok!==sortVu){sortVu=ok;sortB.style.display=ok?'block':'none';}
   if(ok&&EXITIMG){const d=cv._d,half=VW/SC/2,oy=Math.min(0,VH-H*SC)<0?VH-H*SC:(VH-H*SC)/2,m=FM.r_garde0||FM[R.f],RH=m.h*m.k*pz(R.y),bob=Math.abs(Math.sin(t*7))*RH*0.04;
     X.save();hxTransform(d,half,oy);const h=RH*0.26,w=h*140/180;X.drawImage(EXITIMG,R.x-w/2-bob,R.y-RH*1.08-h,w,h);X.restore();}};
 let sortT=0;function sortir(e){if(e&&e.cancelable)e.preventDefault();if(e)e.stopPropagation();const n=performance.now();if(n-sortT<400)return;sortT=n;if(!peutSortir())return;
   try{if(AC)AC.suspend();}catch(err){}shinatoMsg('tiffanynora:sortie');}
 sortB.addEventListener('pointerdown',sortir);sortB.addEventListener('touchstart',sortir,{passive:false});
 </script>
+
 
 
 
