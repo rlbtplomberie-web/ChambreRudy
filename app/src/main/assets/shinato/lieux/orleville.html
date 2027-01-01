@@ -90,6 +90,16 @@ canvas{position:absolute;left:0;top:0;display:block}
 #btnParlerBanc:active{transform:translateX(-50%) scale(.94)}
 #choixBanc{position:fixed;left:50%;bottom:9vmin;transform:translateX(-50%);z-index:44;display:none;gap:4vmin}
 #choixBanc .btn{min-width:0;padding:2.4vmin 4vmin}
+#btnParlerBoys{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnParlerBoys:active{transform:translateX(-50%) scale(.94)}
+#btnParlerKids{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnParlerKids:active{transform:translateX(-50%) scale(.94)}
+#btnParlerMamie{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnParlerMamie:active{transform:translateX(-50%) scale(.94)}
+#btnParlerChien{position:fixed;left:66%;bottom:16%;transform:translateX(-50%);z-index:41;display:none;min-width:0;padding:2.4vmin 4.5vmin;box-shadow:0 5px 16px rgba(0,0,0,.55),0 0 16px rgba(255,214,60,.55)}
+#btnParlerChien:active{transform:translateX(-50%) scale(.94)}
+#choixBoys{position:fixed;left:50%;bottom:9vmin;transform:translateX(-50%);z-index:44;display:none;gap:4vmin}
+#choixBoys .btn{min-width:0;padding:2.4vmin 4vmin}
 #choixTel{position:fixed;left:50%;bottom:9vmin;transform:translateX(-50%);z-index:44;display:none;gap:4vmin}
 #choixTel .btn{min-width:0;padding:2.4vmin 4vmin}
 #vidRose{position:fixed;inset:0;z-index:80;display:none;background:#000}
@@ -153,6 +163,11 @@ canvas{position:absolute;left:0;top:0;display:block}
 <div class="btn" id="btnParlerTel">PARLER</div>
 <div class="btn" id="btnParlerSmk">PARLER</div>
 <div class="btn" id="btnParlerJog">PARLER</div>
+<div class="btn" id="btnParlerChien">PARLER</div>
+<div class="btn" id="btnParlerMamie">PARLER</div>
+<div class="btn" id="btnParlerKids">PARLER</div>
+<div class="btn" id="btnParlerBoys">PARLER</div>
+<div id="choixBoys"><div class="btn" id="btnBoysN64">NINTENDO 64</div><div class="btn" id="btnBoysGC">GAMECUBE</div></div>
 <div class="btn" id="btnParlerBanc">PARLER</div>
 <div id="choixBanc"><div class="btn" id="btnBancAsseoir">S'ASSEOIR</div><div class="btn" id="btnBancPartir">PARTIR</div></div>
 <div id="choixJog"><div class="btn" id="btnJogPartir">PARTIR</div><div class="btn" id="btnJogInsister">INSISTER</div></div>
@@ -715,7 +730,7 @@ window.ORL_TICK=function(dt){
       if(f>=jeu.length){ if(etat==='fumer'){ clope=true; etat='repos'; f=0; majBoutons(); } else if(etat==='jeter'){ clope=false; etat='repos'; f=0; majBoutons(); } else f=0; jeu=images(); } }
     poseRudy(jeu[Math.min(f,jeu.length-1)]);
   }
-  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h); majMifa(h); majTour(h); majDance(h); majChezRose(h); majAlva(h); majCimetiere(h); majRose(h); majTel(h); majSmk(h); majJog(h); majBanc(h);
+  majFaty(h); majEchelle(h); majKarine(h); majGisele(h); majTabac(h); majAmeline(h); majBiblio(h); majLelania(h); majMifa(h); majTour(h); majDance(h); majChezRose(h); majAlva(h); majCimetiere(h); majRose(h); majTel(h); majSmk(h); majJog(h); majBanc(h); majBoys(h); majKids(h); majMamie(h); majChien(h);
   // à chaque bout de la ville : « Où voulez-vous aller ? » (seulement après en être un peu reparti)
   if(rx>460) armeG=true; if(rx<PW-260) armeD=true;
   if(!menu&&armeG&&rx<=60){ armeG=false; montreMenu(); }
@@ -1126,7 +1141,7 @@ function insisterRose(){ if(choixRose.style.display!=='flex') return; finRose();
     try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} };
   v.onended=apres; v.onerror=apres; v.src=roseBlob||VID_ROSE; vidRose.style.display='block';
   const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
-appui(btnParlerRose,parlerRose); appui(tapRose,()=>{ if(bancTalk) bancSuite(); else if(jogTalk) jogSuite(); else if(telTalk) telSuite(); else roseSuite(); }); appui(document.getElementById('btnRoseLaisser'),laisserRose); appui(document.getElementById('btnRoseInsister'),insisterRose);
+appui(btnParlerRose,parlerRose); appui(tapRose,()=>{ if(chiTalk) chiSuite(); else if(mamTalk) mamSuite(); else if(kidsTalk) kidsSuite(); else if(boysTalk) boysSuite(); else if(bancTalk) bancSuite(); else if(jogTalk) jogSuite(); else if(telTalk) telSuite(); else roseSuite(); }); appui(document.getElementById('btnRoseLaisser'),laisserRose); appui(document.getElementById('btnRoseInsister'),insisterRose);
 /* ---------- La femme au téléphone (corde à sauter, devant la fontaine) : PARLER -> bulles manga -> L'ÉCOUTER (vidéo) / PARTIR ; on peut lui reparler quand on veut ---------- */
 const btnParlerTel=document.getElementById('btnParlerTel'), choixTel=document.getElementById('choixTel');
 const VID_TEL='/assets/shinato/m/orleville_femme_telephone.mp4';
@@ -1242,6 +1257,89 @@ function videoBanc(){ finBanc(); btnParlerBanc.style.display='none'; menu=true; 
   const apres=()=>{ if(fini) return; fini=true; try{ v.pause(); }catch(_){} remetShinato(); try{ parent.postMessage({type:'hopital:fin'},'*'); }catch(_){} };   // après la vidéo : devant l'hôpital de Vaviel
   v.onended=apres; v.onerror=apres; v.src=bancBlob||VID_BANC; vidRose.style.display='block';
   const q=v.play(); if(q&&q.catch) q.catch(()=>{ v.muted=true; v.play().catch(apres); }); }
+/* ---------- Les deux garçons et leurs consoles : PARLER -> « la meilleure console ? » -> NINTENDO 64 / GAMECUBE (on touche pour passer au texte suivant) ; on peut leur reparler quand on veut ---------- */
+const btnParlerBoys=document.getElementById('btnParlerBoys'), choixBoys=document.getElementById('choixBoys');
+let boysVu=false, boysTalk=false, boysEtape=-1, boysDial=null, boysFinT=0, boysChoix=false;
+function boysQui(q){ return q==='B'?BOYS.x+8:q==='G'?BOYS.x+92:BOYS.x+50; }   // B : le garçon en bleu (à gauche), G : le garçon en rouge (à droite), D : les deux
+(function(){ const _u=BOYS.update; BOYS.update=function(dt){ if(boysTalk) return; _u.call(this,dt); }; })();   // pendant la discussion, ils restent tournés vers Rudy
+function devantBoys(){ return pret&&!menu&&!boysTalk&&!bancTalk&&!jogTalk&&!telTalk&&!roseTalk&&performance.now()>boysFinT&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-(BOYS.x+50))<80; }
+function majBoys(h){ const ok=devantBoys();
+  if(ok!==boysVu){ boysVu=ok; btnParlerBoys.style.display=ok?'block':'none'; }
+  if(boysTalk&&boysEtape>=0&&boysEtape<boysDial.length) placeBulles(h,boysQui(boysDial[boysEtape][0]),BOYS.y-h*0.78); }
+function boysSuite(){ boysEtape++;
+  bulleR.style.display=bulleF.style.display='none';
+  if(boysEtape>=boysDial.length){ tapRose.style.display='none'; if(boysChoix) choixBoys.style.display='flex'; else finBoys(); return; }
+  const [qui,txt]=boysDial[boysEtape];
+  if(qui==='R'){ bulleR.textContent=txt; bulleR.style.display='block'; } else { bulleF.textContent=txt; bulleF.style.display='block'; } }   // pas de défilement automatique
+function lanceBoys(dial,choix){ boysDial=dial; boysChoix=choix; boysEtape=-1; tapRose.style.display='block'; boysSuite(); }
+function parlerBoys(){ if(!devantBoys()) return; boysVu=false; btnParlerBoys.style.display='none';
+  boysTalk=true; bulleOn=true; dir=dirY=0; etat='repos'; f=0; phase=0; sens=(BOYS.x+50)>rx?1:-1; controlesRose(false);
+  BOYS.mode='talk'; BOYS.k=0;
+  lanceBoys([['D',"Dis, toi ! Tu peux nous dire quelle est la meilleure console : la Nintendo 64 ou la GameCube ?"]],true); }
+function finBoys(){ boysTalk=false; bulleOn=false; boysFinT=performance.now()+600; tapRose.style.display=choixBoys.style.display=bulleR.style.display=bulleF.style.display='none'; controlesRose(true); bullesNormales(); }
+function boysN64(){ if(choixBoys.style.display!=='flex') return; choixBoys.style.display='none'; lanceBoys([['B',"Tu connais vraiment rien aux jeux vidéo !"]],false); }
+function boysGC(){ if(choixBoys.style.display!=='flex') return; choixBoys.style.display='none'; lanceBoys([['G',"T'es pas gentil !"],['R',"Désolé…"]],false); }
+/* ---------- Les deux enfants (pierre-feuille-ciseaux) : PARLER -> bulles manga (on touche pour passer au texte suivant) ; on peut leur reparler quand on veut ---------- */
+const btnParlerKids=document.getElementById('btnParlerKids');
+let kidsVu=false, kidsTalk=false, kidsEtape=-1, kidsFinT=0;
+const KIDS_DIAL=[['F',"Regarde, il triche ! Il utilise le puits alors qu'il n'y a pas de puits dans le pierre-feuille-ciseaux !"],['R',"Oui, c'est vrai. Il faut prévenir si on veut utiliser le puits."],['G',"Qu'est-ce que les adultes connaissent au pierre-feuille-ciseaux ? Laisse-nous tranquilles !"]];
+function kidsQui(q){ return q==='G'?1048:1105; }   // G : le garçon (à gauche), F : la fille (à droite)
+(function(){ const _u=KIDS.update; KIDS.update=function(dt){ if(kidsTalk) return; _u.call(this,dt); }; })();   // pendant la discussion, ils s'arrêtent de jouer
+function devantKids(){ return pret&&!menu&&!kidsTalk&&!boysTalk&&!bancTalk&&!jogTalk&&!telTalk&&!roseTalk&&performance.now()>kidsFinT&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-1075)<80; }
+function majKids(h){ const ok=devantKids();
+  if(ok!==kidsVu){ kidsVu=ok; btnParlerKids.style.display=ok?'block':'none'; }
+  if(kidsTalk&&kidsEtape>=0&&kidsEtape<KIDS_DIAL.length){ const q=KIDS_DIAL[kidsEtape][0]; placeBulles(h,kidsQui(q==='R'?'F':q),623-h*0.78); } }
+function kidsSuite(){ kidsEtape++;
+  bulleR.style.display=bulleF.style.display='none';
+  if(kidsEtape>=KIDS_DIAL.length){ finKids(); return; }
+  const [qui,txt]=KIDS_DIAL[kidsEtape];
+  if(qui==='R'){ bulleR.textContent=txt; bulleR.style.display='block'; } else { bulleF.textContent=txt; bulleF.style.display='block'; } }   // pas de défilement automatique
+function parlerKids(){ if(!devantKids()) return; kidsVu=false; btnParlerKids.style.display='none';
+  kidsTalk=true; bulleOn=true; dir=dirY=0; etat='repos'; f=0; phase=0; sens=1075>rx?1:-1; controlesRose(false);
+  kidsEtape=-1; tapRose.style.display='block'; kidsSuite(); }
+function finKids(){ kidsTalk=false; bulleOn=false; kidsFinT=performance.now()+600; tapRose.style.display=bulleR.style.display=bulleF.style.display='none'; controlesRose(true); bullesNormales(); }
+/* ---------- L'homme et sa mamie : PARLER -> bulles manga (on touche pour passer au texte suivant) ; on peut leur reparler quand on veut ---------- */
+const btnParlerMamie=document.getElementById('btnParlerMamie');
+let mamVu=false, mamTalk=false, mamEtape=-1, mamFinT=0;
+const MAM_DIAL=[['H',"Ça va, mamie ?"],['M',"Maintenant, ça va mieux. Je me suis inquiétée pour toi, avec tout ce qui s'est passé."],['H',"Désolé, mamie, je ne voulais pas que tu t'inquiètes. On a vraiment été attaqués par des femmes sauvages… mais je me suis caché, et j'ai réussi à m'échapper."],['R',"Des femmes vous ont attaqués ?"],['H',"Oui, des femmes sauvages, des malades ! Elles ont assassiné plusieurs personnes, j'ai tout vu. Faites attention, il y en a peut-être encore dans la ville."],['R',"Merci pour l'info."]];
+function mamQui(q){ return q==='M'?1560:1495; }   // H : l'homme (à gauche), M : la mamie (à droite)
+(function(){ const _u=OLD.update; OLD.update=function(dt){ if(mamTalk) return; _u.call(this,dt); }; })();
+function devantMamie(){ return pret&&!menu&&!mamTalk&&!kidsTalk&&!boysTalk&&!bancTalk&&!jogTalk&&!telTalk&&!roseTalk&&performance.now()>mamFinT&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-1528)<80; }
+function majMamie(h){ const ok=devantMamie();
+  if(ok!==mamVu){ mamVu=ok; btnParlerMamie.style.display=ok?'block':'none'; }
+  if(mamTalk&&mamEtape>=0&&mamEtape<MAM_DIAL.length){ let q=MAM_DIAL[mamEtape][0]; if(q==='R') q='H'; placeBulles(h,mamQui(q),625-h*1.0); } }
+function mamSuite(){ mamEtape++;
+  bulleR.style.display=bulleF.style.display='none';
+  if(mamEtape>=MAM_DIAL.length){ finMamie(); return; }
+  const [qui,txt]=MAM_DIAL[mamEtape];
+  if(qui==='R'){ bulleR.textContent=txt; bulleR.style.display='block'; } else { bulleF.textContent=txt; bulleF.style.display='block'; } }   // pas de défilement automatique
+function parlerMamie(){ if(!devantMamie()) return; mamVu=false; btnParlerMamie.style.display='none';
+  mamTalk=true; bulleOn=true; dir=dirY=0; etat='repos'; f=0; phase=0; sens=1528>rx?1:-1; controlesRose(false);
+  mamEtape=-1; tapRose.style.display='block'; mamSuite(); }
+function finMamie(){ mamTalk=false; bulleOn=false; mamFinT=performance.now()+600; tapRose.style.display=bulleR.style.display=bulleF.style.display='none'; controlesRose(true); bullesNormales(); }
+/* ---------- Le monsieur qui promène son chien : PARLER -> il s'arrête et caresse son chien, bulles manga (on touche pour passer au texte suivant) ; on peut lui reparler quand on veut ---------- */
+const btnParlerChien=document.getElementById('btnParlerChien');
+let chiVu=false, chiTalk=false, chiEtape=-1, chiFinT=0;
+const CHI_DIAL=[['R',"Votre chien est super beau."],['H',"Merci. Il a failli être tué dans l'attaque de ces femmes, j'ai vraiment eu peur pour lui. Mais elles l'ont laissé partir, après l'avoir emmené dans le Limousin."],['H',"Mon chien est revenu tout heureux, je ne sais pas pourquoi… Il avait plein de taches rouges sur ses poils, que j'ai eu du mal à retirer en le lavant."],['R',"D'accord, je vois ce qu'elles lui ont fait. Merci pour l'info, faites attention à vous."],['H',"Merci, faites attention à vous aussi."]];
+(function(){ const _u=DOG.update; DOG.update=function(dt){ if(chiTalk) return; _u.call(this,dt); }; })();   // pendant la discussion, il reste arrêté
+function devantChien(){ return pret&&!menu&&!chiTalk&&!mamTalk&&!kidsTalk&&!boysTalk&&!bancTalk&&!jogTalk&&!telTalk&&!roseTalk&&performance.now()>chiFinT&&!bulleOn&&(etat==='repos'||etat==='marche'||etat==='court')&&Math.abs(rx-DOG.x)<110; }
+function majChien(h){ const ok=devantChien();
+  if(ok!==chiVu){ chiVu=ok; btnParlerChien.style.display=ok?'block':'none'; }
+  if(chiTalk&&chiEtape>=0&&chiEtape<CHI_DIAL.length) placeBulles(h,DOG.x-DOG.dir*35,DOG.y-h*1.02); }
+function chiSuite(){ chiEtape++;
+  bulleR.style.display=bulleF.style.display='none';
+  if(chiEtape>=CHI_DIAL.length){ finChien(); return; }
+  const [qui,txt]=CHI_DIAL[chiEtape];
+  if(qui==='R'){ bulleR.textContent=txt; bulleR.style.display='block'; } else { bulleF.textContent=txt; bulleF.style.display='block'; } }   // pas de défilement automatique
+function parlerChien(){ if(!devantChien()) return; chiVu=false; btnParlerChien.style.display='none';
+  chiTalk=true; bulleOn=true; dir=dirY=0; etat='repos'; f=0; phase=0; sens=DOG.x>rx?1:-1; controlesRose(false);
+  DOG.turnT=0; DOG.slow=false; DOG.v=0; DOG.petting={k:1,tm:0};   // il caresse son chien pendant qu'il parle
+  chiEtape=-1; tapRose.style.display='block'; chiSuite(); }
+function finChien(){ chiTalk=false; bulleOn=false; chiFinT=performance.now()+600; tapRose.style.display=bulleR.style.display=bulleF.style.display='none'; controlesRose(true); bullesNormales(); }
+appui(btnParlerChien,parlerChien);
+appui(btnParlerMamie,parlerMamie);
+appui(btnParlerKids,parlerKids);
+appui(btnParlerBoys,parlerBoys); appui(document.getElementById('btnBoysN64'),boysN64); appui(document.getElementById('btnBoysGC'),boysGC);
 appui(btnParlerBanc,parlerBanc); appui(document.getElementById('btnBancAsseoir'),asseoirBanc); appui(document.getElementById('btnBancPartir'),partirBanc);
 appui(btnParlerJog,parlerJog); appui(document.getElementById('btnJogPartir'),partirJog); appui(document.getElementById('btnJogInsister'),insisterJog);
 majBoutons();
